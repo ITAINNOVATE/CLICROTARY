@@ -412,6 +412,7 @@
                 .update(payload)
                 .eq('id', existing[0].id);
             if (error) throw error;
+            try { localStorage.setItem('clic_cms_bust', String(Date.now())); } catch (_) {}
             return existing[0].id;
         } else {
             const { data: inserted, error } = await supabaseClient
@@ -420,6 +421,7 @@
                 .select('id')
                 .single();
             if (error) throw error;
+            try { localStorage.setItem('clic_cms_bust', String(Date.now())); } catch (_) {}
             return inserted ? inserted.id : null;
         }
     }

@@ -27,6 +27,9 @@ async function logout() {
 }
 
 function showToast(message, type = 'success') {
+    if (type === 'success' || type === 'info') {
+        try { localStorage.setItem('clic_cms_bust', String(Date.now())); } catch (_) {}
+    }
     let toast = document.getElementById('admin-toast');
     if (!toast) {
         toast = document.createElement('div');

@@ -9,8 +9,11 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;700;800&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="assets/css/style.css">
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin>
+    <link rel="preconnect" href="https://eqqdjqdbbwmshllqesdt.supabase.co" crossorigin>
+    <link rel="preload" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" as="style" onload="this.onload=null;this.rel='stylesheet'">
+    <noscript><link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"></noscript>
+    <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <style>
         /* Photo Upload Zone */
         .photo-slots {
@@ -145,7 +148,7 @@
         <div class="container nav-container">
             <div class="brand-logo">
                 <a href="index.html">
-                    <img src="assets/images/logo.webp" alt="CLIC Rotary Bénin" style="height: 200px;">
+                    <img src="assets/images/logo.webp" alt="CLIC Rotary Bénin" style="height: 200px;" decoding="async" fetchpriority="high">
                 </a>
             </div>
             <div class="mobile-toggle" id="mobile-toggle" onclick="window.toggleMobileMenu()"><i class="fas fa-bars"></i></div>
@@ -361,10 +364,9 @@
         </div>
     </footer>
 
-    <script src="assets/js/supabase-config.js"></script>
-    <script src="assets/js/cms-defaults.js"></script>
-    <script src="assets/js/cms-loader.js"></script>
-    <script src="assets/js/script.js"></script>
+    <script defer src="assets/js/supabase-config.js"></script>
+    <script defer src="assets/js/cms-loader.js"></script>
+    <script defer src="assets/js/script.js"></script>
     <script>
         // ─────── Photo slots ───────
         const photoData = [null, null, null]; // base64 data per slot
@@ -510,9 +512,13 @@
         // ─────── Actual Submission ───────
         document.addEventListener('DOMContentLoaded', async () => {
             const clubSelect = document.getElementById('sa-club-id');
+            const supabaseClient = typeof initItaCoreClient === 'function' ? initItaCoreClient() : null;
 
-            // Populate clubs dynamically
-            const { data: clubs } = await supabaseClient.from('clubs').select('id, name').eq('platform_id', '219dab14-b1e2-4594-834e-e09dd0930b2a').order('name');
+            // Populate clubs dynamically (cached)
+            const { data: clubs } = await itaCoreRestGet(
+                'clubs?select=id,name&platform_id=eq.219dab14-b1e2-4594-834e-e09dd0930b2a&order=name.asc',
+                'clubs_names_only'
+            );
             if (clubs && clubs.length > 0) {
                 clubSelect.innerHTML = '<option value="">Sélectionnez votre club</option>' +
                     clubs.map(c => `<option value="${c.id}">${c.name}</option>`).join('');
