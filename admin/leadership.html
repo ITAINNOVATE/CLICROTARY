@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Leadership National - CLIC Rotary Admin</title>
+    <link rel="stylesheet" href="assets/css/admin.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="../assets/js/cms-defaults.js"></script>
+    <script src="assets/js/admin.js"></script>
+</head>
+<body>
+    <div class="sidebar"></div>
+
+    <main class="main-content">
+        <header class="header">
+            <div>
+                <h1>Leadership National du Bénin</h1>
+                <p class="header-subtitle">Ajoutez, modifiez, réordonnez ou supprimez les Gouverneurs et Assistants Gouverneurs affichés sur la page Le CLIC.</p>
+            </div>
+            <div class="header-actions">
+                <a href="../le-clic.html#leadership-national" target="_blank" class="btn btn-outline">
+                    <i class="fas fa-external-link-alt"></i> Voir sur le site
+                </a>
+                <button class="btn btn-primary" onclick="openLeaderModal()">
+                    <i class="fas fa-plus"></i> Ajouter un dirigeant
+                </button>
+            </div>
+        </header>
+
+        <div class="data-card">
+            <div class="tab-nav">
+                <button class="tab-nav-btn active" id="tab-governors" onclick="switchLeaderTab('governors', this)">
+                    <i class="fas fa-crown"></i> Les Gouverneurs <span class="count-pill" id="gov-count" style="background:var(--primary);">0</span>
+                </button>
+                <button class="tab-nav-btn" id="tab-ag" onclick="switchLeaderTab('assistant_governors', this)">
+                    <i class="fas fa-user-tie"></i> Assistants Gouverneurs (AG) <span class="count-pill" id="ag-count" style="background:var(--primary);">0</span>
+                </button>
+            </div>
+
+            <div id="leaders-grid" class="leader-admin-grid">
+                <p style="color:var(--text-muted); padding:1rem;">Chargement...</p>
+            </div>
+        </div>
+    </main>
+
+    <!-- Leader Modal -->
+    <div id="leader-modal" class="modal-overlay">
+        <div class="modal-box" style="max-width:560px;">
+            <div class="modal-header">
+                <h2 id="leader-modal-title">Ajouter un dirigeant</h2>
+                <button class="modal-close" onclick="closeLeaderModal()">&times;</button>
+            </div>
+            <form id="leader-form">
+                <input type="hidden" id="leader-index">
+                <div class="form-group">
+                    <label>Catégorie</label>
+                    <select id="leader-group" required>
+                        <option value="governors">Les Gouverneurs (DG, DGE, DGN, IPDG, PDG)</option>
+                        <option value="assistant_governors">Assistants Gouverneurs (AG)</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Nom et Prénoms</label>
+                    <input type="text" id="leader-name" required placeholder="Ex: Stanislas HACHEME">
+                </div>
+                <div class="form-group">
+                    <label>Fonction / Titre</label>
+                    <input type="text" id="leader-title" required placeholder="Ex: Gouverneur du District 9103 / Assistant Gouverneur">
+                </div>
+                <div class="form-group">
+                    <label>Photo (URL ou téléversement direct converti en WebP)</label>
+                    <div class="img-field-row">
+                        <img id="leader-photo-preview" class="img-field-thumb" src="../assets/images/logo.webp" alt="Aperçu" style="width:72px; height:72px; border-radius:8px;">
+                        <input type="text" id="leader-photo" placeholder="assets/images/leadership/..." oninput="updateLeaderPreview(this.value)">
+                        <label class="btn btn-outline btn-sm" style="margin:0; cursor:pointer;">
+                            <i class="fas fa-upload"></i> Importer
+                            <input type="file" accept="image/*" style="display:none;" onchange="handleLeaderPhotoUpload(this)">
+                        </label>
+                    </div>
+                </div>
+                <div style="display:flex; justify-content:flex-end; gap:0.75rem; margin-top:1.5rem;">
+                    <button type="button" class="btn btn-secondary" onclick="closeLeaderModal()">Annuler</button>
+                    <button type="submit" class="btn btn-primary" id="leader-save-btn"><i class="fas fa-save"></i> Enregistrer</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        let leClicData = null;
+        let currentGroup = 'governors';
+
+        async function loadLeadership() {
+            const cmsMap = await window.CLIC_CMS.loadAllCmsPages(supabaseClient);
+            leClicData = cmsMap.le_clic.data;
+            renderLeaders();
+        }
+
+        function switchLeaderTab(group, btn) {
+            currentGroup = group;
+            document.querySelectorAll('.tab-nav-btn').forEach(b => b.classList.remove('active'));
+            btn.classList.add('active');
+            renderLeaders();
+        }
+
+        function renderLeaders() {
+            const govs = leClicData.governors || [];
+            const ags = leClicData.assistant_governors || [];
+            document.getElementById('gov-count').textContent = govs.length;
+            document.getElementById('ag-count').textContent = ags.length;
+
+            const list = leClicData[currentGroup] || [];
+            const grid = document.getElementById('leaders-grid');
+            if (list.length === 0) {
+                grid.innerHTML = '<p style="grid-column:1/-1; color:var(--text-muted); text-align:center; padding:2rem;">Aucun dirigeant dans cette catégorie. Cliquez sur "+ Ajouter un dirigeant".</p>';
+                return;
+            }
+
+            grid.innerHTML = list.map((person, i) => `
+                <div class="leader-admin-card">
+                    <div class="leader-admin-photo">
+                        <span class="leader-order-badge">#${i + 1}</span>
+                        <img src="${escapeHtml(resolvePreviewSrc(person.photo))}" alt="${escapeHtml(person.name)}" onerror="this.src='../assets/images/logo.webp'">
+                    </div>
+                    <div class="leader-admin-body">
+                        <div class="leader-admin-name">${escapeHtml(person.name)}</div>
+                        <div class="leader-admin-role">${escapeHtml(person.title)}</div>
+                    </div>
+                    <div class="leader-admin-actions">
+                        <div style="display:flex; gap:4px;">
+                            <button class="btn btn-outline btn-sm" title="Monter" ${i === 0 ? 'disabled' : ''} onclick="moveLeader(${i}, -1)"><i class="fas fa-arrow-left"></i></button>
+                            <button class="btn btn-outline btn-sm" title="Descendre" ${i === list.length - 1 ? 'disabled' : ''} onclick="moveLeader(${i}, 1)"><i class="fas fa-arrow-right"></i></button>
+                        </div>
+                        <div style="display:flex; gap:4px;">
+                            <button class="btn btn-secondary btn-sm" onclick="openLeaderModal(${i})" title="Modifier"><i class="fas fa-pen"></i></button>
+                            <button class="btn btn-danger btn-sm" onclick="deleteLeader(${i})" title="Supprimer"><i class="fas fa-trash"></i></button>
+                        </div>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        async function persistLeadership(msg) {
+            try {
+                await window.CLIC_CMS.saveCmsPage(supabaseClient, 'le_clic', leClicData);
+                renderLeaders();
+                showToast(msg || 'Leadership mis à jour en direct !', 'success');
+            } catch (err) {
+                showToast('Erreur de sauvegarde : ' + err.message, 'error');
+            }
+        }
+
+        async function moveLeader(index, delta) {
+            const list = leClicData[currentGroup];
+            const newIdx = index + delta;
+            if (newIdx < 0 || newIdx >= list.length) return;
+            const tmp = list[index];
+            list[index] = list[newIdx];
+            list[newIdx] = tmp;
+            await persistLeadership('Ordre mis à jour !');
+        }
+
+        async function deleteLeader(index) {
+            const person = leClicData[currentGroup][index];
+            if (!confirm(`Supprimer "${person.name}" du Leadership National ?`)) return;
+            leClicData[currentGroup].splice(index, 1);
+            await persistLeadership('Dirigeant supprimé.');
+        }
+
+        function updateLeaderPreview(val) {
+            document.getElementById('leader-photo-preview').src = resolvePreviewSrc(val);
+        }
+
+        async function handleLeaderPhotoUpload(input) {
+            if (!input.files || !input.files[0]) return;
+            showToast('Optimisation WebP et envoi en cours...', 'info');
+            try {
+                const url = await window.CLIC_CMS.uploadCmsImage(supabaseClient, input.files[0], 'leadership');
+                document.getElementById('leader-photo').value = url;
+                updateLeaderPreview(url);
+                showToast('Photo optimisée en WebP avec succès !', 'success');
+            } catch (err) {
+                showToast('Erreur photo : ' + err.message, 'error');
+            }
+        }
+
+        function openLeaderModal(index = null) {
+            const modal = document.getElementById('leader-modal');
+            modal.style.display = 'block';
+            document.getElementById('leader-group').value = currentGroup;
+            if (index !== null) {
+                const p = leClicData[currentGroup][index];
+                document.getElementById('leader-modal-title').textContent = 'Modifier le dirigeant';
+                document.getElementById('leader-index').value = String(index);
+                document.getElementById('leader-group').disabled = true;
+                document.getElementById('leader-name').value = p.name || '';
+                document.getElementById('leader-title').value = p.title || '';
+                document.getElementById('leader-photo').value = p.photo || '';
+                updateLeaderPreview(p.photo || '');
+            } else {
+                document.getElementById('leader-modal-title').textContent = 'Ajouter un dirigeant';
+                document.getElementById('leader-form').reset();
+                document.getElementById('leader-group').disabled = false;
+                document.getElementById('leader-group').value = currentGroup;
+                document.getElementById('leader-index').value = '';
+                document.getElementById('leader-title').value = currentGroup === 'assistant_governors' ? 'Assistant Gouverneur' : 'Past District Governor (PDG)';
+                updateLeaderPreview('');
+            }
+        }
+
+        function closeLeaderModal() {
+            document.getElementById('leader-modal').style.display = 'none';
+        }
+
+        document.getElementById('leader-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const btn = document.getElementById('leader-save-btn');
+            btn.disabled = true;
+            const idxVal = document.getElementById('leader-index').value;
+            const grp = document.getElementById('leader-group').value;
+            const entry = {
+                name: document.getElementById('leader-name').value.trim(),
+                title: document.getElementById('leader-title').value.trim(),
+                photo: document.getElementById('leader-photo').value.trim() || 'assets/images/logo.webp'
+            };
+
+            if (!Array.isArray(leClicData[grp])) leClicData[grp] = [];
+            if (idxVal !== '') {
+                leClicData[grp][parseInt(idxVal, 10)] = entry;
+            } else {
+                leClicData[grp].push(entry);
+            }
+
+            currentGroup = grp;
+            document.querySelectorAll('.tab-nav-btn').forEach(b => b.classList.remove('active'));
+            document.getElementById(grp === 'governors' ? 'tab-governors' : 'tab-ag').classList.add('active');
+
+            await persistLeadership(idxVal !== '' ? 'Dirigeant modifié !' : 'Dirigeant ajouté !');
+            btn.disabled = false;
+            closeLeaderModal();
+        });
+
+        document.addEventListener('DOMContentLoaded', loadLeadership);
+    </script>
+</body>
+</html>

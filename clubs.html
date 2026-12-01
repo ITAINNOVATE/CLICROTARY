@@ -42,11 +42,11 @@
 
     <main>
 
-        <section class="page-header section-bg-blue"
+        <section class="page-header section-bg-blue" data-cms-bg="clubs.header_bg_image"
             style="padding: 3rem 0 2rem 0; background: linear-gradient(rgba(0, 93, 170, 0.9), rgba(0, 93, 170, 0.9)), url('assets/images/header_clubs.webp') center/cover no-repeat; text-align: center;">
             <div class="container">
-                <h1 style="margin-bottom: 0.5rem; color: white;">Unis pour servir le Bénin</h1>
-                <p
+                <h1 data-cms="clubs.header_title" style="margin-bottom: 0.5rem; color: white;">Unis pour servir le Bénin</h1>
+                <p data-cms="clubs.header_subtitle"
                     style="color: #fff; font-size: 1.4rem; font-weight: 500; line-height: 1.3; margin-bottom: 1.5rem; max-width: 800px; margin-left: auto; margin-right: auto;">
                     Rotary, Rotaract et Interact engagés pour l’impact social durable
                 </p>
@@ -65,7 +65,7 @@
             <div class="container">
                 <!-- Intro -->
                 <div style="text-align: center; max-width: 800px; margin: 0 auto var(--space-md) auto;">
-                    <p>Le Rotary au Bénin est animé par un réseau de clubs engagés au service des communautés. Répartis
+                    <p data-cms="clubs.intro_text">Le Rotary au Bénin est animé par un réseau de clubs engagés au service des communautés. Répartis
                         dans plusieurs villes du pays, les clubs Rotary, Rotaract et Interact rassemblent des femmes et
                         des hommes unis par les valeurs de service, d’éthique et de leadership.</p>
                 </div>
@@ -159,10 +159,10 @@
         <!-- CTA -->
         <section class="section bg-african-pattern">
             <div class="container" style="text-align: center;">
-                <h2>Vous souhaitez rejoindre un club ?</h2>
+                <h2 data-cms="clubs.cta_title">Vous souhaitez rejoindre un club ?</h2>
                 <div style="margin-top: var(--space-md);">
-                    <a href="#contact" class="btn btn-primary" style="margin-right: 1rem;">Contacter le CLIC</a>
-                    <a href="#" class="btn btn-secondary"
+                    <a href="#contact" data-cms="clubs.cta_btn1_text" class="btn btn-primary" style="margin-right: 1rem;">Contacter le CLIC</a>
+                    <a href="#" data-cms="clubs.cta_btn2_text" class="btn btn-secondary"
                         style="border-color: var(--color-rotary-blue); color: var(--color-rotary-blue);">Trouver un club
                         près de moi</a>
                 </div>
@@ -200,6 +200,8 @@
     </footer>
 
     <script src="assets/js/supabase-config.js"></script>
+    <script src="assets/js/cms-defaults.js"></script>
+    <script src="assets/js/cms-loader.js"></script>
     <script src="assets/js/script.js"></script>
 </body>
 

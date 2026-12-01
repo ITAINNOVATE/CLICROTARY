@@ -1,0 +1,828 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gestion des Pages & Contenus - CLIC Rotary Admin</title>
+    <link rel="stylesheet" href="assets/css/admin.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="../assets/js/cms-defaults.js"></script>
+    <script src="assets/js/admin.js"></script>
+</head>
+<body>
+    <div class="sidebar"></div>
+
+    <main class="main-content">
+        <header class="header">
+            <div>
+                <h1>Pages &amp; Contenus du Site</h1>
+                <p class="header-subtitle">Modifiez, ajoutez ou supprimez librement les textes, images et listes de chaque page de la plateforme.</p>
+            </div>
+            <div class="header-actions">
+                <a id="preview-page-link" href="../index.html" target="_blank" class="btn btn-outline">
+                    <i class="fas fa-external-link-alt"></i> Voir la page
+                </a>
+                <button type="button" class="btn btn-warning" onclick="resetActivePage()">
+                    <i class="fas fa-undo"></i> Réinitialiser
+                </button>
+                <button type="button" class="btn btn-primary" id="top-save-btn" onclick="saveActivePage()">
+                    <i class="fas fa-save"></i> Enregistrer
+                </button>
+            </div>
+        </header>
+
+        <div class="data-card">
+            <!-- Tabs for all 8 pages -->
+            <div class="tab-nav" id="pages-tab-nav"></div>
+
+            <!-- Editor Container -->
+            <form id="page-cms-form" onsubmit="event.preventDefault(); saveActivePage();">
+                <div id="page-editor-body">
+                    <p style="padding:2rem; text-align:center; color:var(--text-muted);">Chargement des contenus...</p>
+                </div>
+
+                <div class="sticky-save-bar">
+                    <div style="font-size:0.9rem;">
+                        <i class="fas fa-bolt" style="color:var(--accent); margin-right:6px;"></i>
+                        <span id="save-bar-label">Modification en direct — les changements apparaissent immédiatement sur le site.</span>
+                    </div>
+                    <div style="display:flex; gap:0.65rem;">
+                        <button type="button" class="btn btn-secondary btn-sm" onclick="resetActivePage()"><i class="fas fa-undo"></i> Par défaut</button>
+                        <button type="submit" class="btn btn-success" id="bottom-save-btn"><i class="fas fa-save"></i> Enregistrer cette page</button>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </main>
+
+    <script>
+        let cmsStore = {};
+        let activePageKey = 'accueil';
+
+        // Helper: render standard text input
+        function fieldText(key, label, value, placeholder = '') {
+            return `
+                <div class="form-group">
+                    <label>${label}</label>
+                    <input type="text" data-field="${key}" value="${escapeHtml(value || '')}" placeholder="${escapeHtml(placeholder)}">
+                </div>
+            `;
+        }
+
+        function fieldTextarea(key, label, value, rows = 3) {
+            return `
+                <div class="form-group">
+                    <label>${label}</label>
+                    <textarea data-field="${key}" rows="${rows}">${escapeHtml(value || '')}</textarea>
+                </div>
+            `;
+        }
+
+        function fieldImage(key, label, value) {
+            const inputId = 'img_' + key.replace(/[^a-z0-9_]/gi, '_');
+            return `
+                <div class="form-group">
+                    <label>${label}</label>
+                    <div class="img-field-row">
+                        <img id="prev_${inputId}" class="img-field-thumb" src="${escapeHtml(resolvePreviewSrc(value))}" onerror="this.src='../assets/images/logo.webp'" alt="Aperçu">
+                        <input type="text" id="${inputId}" data-field="${key}" value="${escapeHtml(value || '')}" placeholder="assets/images/..." oninput="document.getElementById('prev_${inputId}').src = resolvePreviewSrc(this.value)">
+                        <label class="btn btn-outline btn-sm" style="margin:0; cursor:pointer;">
+                            <i class="fas fa-upload"></i> Importer (WebP)
+                            <input type="file" accept="image/*" style="display:none;" onchange="uploadFieldImage(this, '${inputId}')">
+                        </label>
+                    </div>
+                </div>
+            `;
+        }
+
+        async function uploadFieldImage(fileInput, targetInputId, arrayKey = null, idx = null, prop = null) {
+            if (!fileInput.files || !fileInput.files[0]) return;
+            showToast('Conversion WebP et chargement...', 'info');
+            try {
+                const url = await window.CLIC_CMS.uploadCmsImage(supabaseClient, fileInput.files[0], activePageKey);
+                if (targetInputId) {
+                    const el = document.getElementById(targetInputId);
+                    if (el) el.value = url;
+                    const prev = document.getElementById('prev_' + targetInputId);
+                    if (prev) prev.src = resolvePreviewSrc(url);
+                }
+                if (arrayKey !== null && idx !== null && prop !== null) {
+                    cmsStore[activePageKey].data[arrayKey][idx][prop] = url;
+                }
+                showToast('Image optimisée en WebP prête ! N\'oubliez pas d\'enregistrer.', 'success');
+            } catch (err) {
+                showToast('Erreur image : ' + err.message, 'error');
+            }
+        }
+
+        // Collect all simple [data-field] inputs into active page data object
+        function syncSimpleFieldsToState() {
+            const data = cmsStore[activePageKey]?.data;
+            if (!data) return;
+            document.querySelectorAll('#page-editor-body [data-field]').forEach(el => {
+                const field = el.getAttribute('data-field');
+                if (el.type === 'checkbox') data[field] = el.checked;
+                else data[field] = el.value;
+            });
+        }
+
+        // Dynamic list mutators
+        function updateArrItem(arrKey, idx, prop, val) {
+            const list = cmsStore[activePageKey].data[arrKey];
+            if (!list) return;
+            if (prop === null) list[idx] = val;
+            else list[idx][prop] = val;
+        }
+
+        function addArrItem(arrKey, template) {
+            syncSimpleFieldsToState();
+            const data = cmsStore[activePageKey].data;
+            if (!Array.isArray(data[arrKey])) data[arrKey] = [];
+            data[arrKey].push(JSON.parse(JSON.stringify(template)));
+            renderActiveEditor();
+        }
+
+        function removeArrItem(arrKey, idx) {
+            syncSimpleFieldsToState();
+            const list = cmsStore[activePageKey].data[arrKey];
+            if (!list) return;
+            list.splice(idx, 1);
+            renderActiveEditor();
+        }
+
+        function moveArrItem(arrKey, idx, delta) {
+            syncSimpleFieldsToState();
+            const list = cmsStore[activePageKey].data[arrKey];
+            const target = idx + delta;
+            if (!list || target < 0 || target >= list.length) return;
+            const tmp = list[idx];
+            list[idx] = list[target];
+            list[target] = tmp;
+            renderActiveEditor();
+        }
+
+        // --- PAGE RENDERERS ---
+
+        function renderGlobalEditor(d) {
+            return `
+                <div class="form-section-box">
+                    <h3><span><i class="fas fa-id-badge"></i> Identité &amp; Logo</span></h3>
+                    <div class="form-grid-2">
+                        ${fieldText('site_name', 'Nom de la plateforme', d.site_name)}
+                        ${fieldText('slogan', 'Slogan (Pied de page)', d.slogan)}
+                    </div>
+                    ${fieldImage('logo', 'Logo officiel (Header de toutes les pages)', d.logo)}
+                    ${fieldText('copyright_year', 'Année du Copyright', d.copyright_year)}
+                </div>
+
+                <div class="form-section-box">
+                    <h3><span><i class="fas fa-phone-alt"></i> Coordonnées Officielles (Pied de page global)</span></h3>
+                    <div class="form-grid-2">
+                        ${fieldText('email', 'Email officiel', d.email)}
+                        ${fieldText('whatsapp_display', 'WhatsApp (texte affiché)', d.whatsapp_display)}
+                        ${fieldText('whatsapp_number', 'Numéro WhatsApp (sans + ni espaces, ex: 2290196154015)', d.whatsapp_number)}
+                        ${fieldText('phone_display', 'Téléphone affiché (ex: 00229 01 96 15 40 15)', d.phone_display)}
+                    </div>
+                </div>
+
+                <div class="form-section-box">
+                    <h3><span><i class="fas fa-share-alt"></i> Liens des Réseaux Sociaux</span></h3>
+                    <div class="form-grid-2">
+                        ${fieldText('facebook_url', 'Lien Page Facebook', d.facebook_url, 'https://facebook.com/...')}
+                        ${fieldText('instagram_url', 'Lien Compte Instagram', d.instagram_url, 'https://instagram.com/...')}
+                        ${fieldText('linkedin_url', 'Lien Page LinkedIn', d.linkedin_url, 'https://linkedin.com/...')}
+                        ${fieldText('twitter_url', 'Lien Compte X / Twitter', d.twitter_url, 'https://x.com/...')}
+                    </div>
+                </div>
+            `;
+        }
+
+        function renderAccueilEditor(d) {
+            const stats = d.stats || [];
+            const causes = d.causes || [];
+
+            return `
+                <div class="form-section-box">
+                    <h3><span><i class="fas fa-image"></i> Bannière Principale (Hero)</span></h3>
+                    <div class="form-grid-2">
+                        ${fieldText('hero_title', 'Titre principal', d.hero_title)}
+                        ${fieldText('hero_subtitle', 'Sous-titre doré', d.hero_subtitle)}
+                    </div>
+                    ${fieldTextarea('hero_description', 'Texte de présentation', d.hero_description, 2)}
+                    ${fieldImage('hero_image', 'Image d\'arrière-plan Hero', d.hero_image)}
+                    <div class="form-grid-2">
+                        ${fieldText('hero_btn1_text', 'Bouton 1 — Texte', d.hero_btn1_text)}
+                        ${fieldText('hero_btn1_url', 'Bouton 1 — Lien', d.hero_btn1_url)}
+                        ${fieldText('hero_btn2_text', 'Bouton 2 — Texte', d.hero_btn2_text)}
+                        ${fieldText('hero_btn2_url', 'Bouton 2 — Lien', d.hero_btn2_url)}
+                    </div>
+                </div>
+
+                <div class="form-section-box">
+                    <h3><span><i class="fas fa-info-circle"></i> Section "Qui sommes-nous ?"</span></h3>
+                    ${fieldText('about_title', 'Titre de section', d.about_title)}
+                    ${fieldTextarea('about_text', 'Texte (sauts de ligne conservés)', d.about_text, 4)}
+                </div>
+
+                <div class="form-section-box">
+                    <h3><span><i class="fas fa-comment-dots"></i> Encart "Mot de la Présidente" (Extrait Accueil)</span></h3>
+                    <div class="form-grid-2">
+                        ${fieldText('president_title', 'Titre de l\'encart', d.president_title)}
+                        ${fieldText('president_btn_text', 'Texte du bouton', d.president_btn_text)}
+                        ${fieldText('president_name', 'Nom de la Présidente', d.president_name)}
+                        ${fieldText('president_role', 'Fonction', d.president_role)}
+                    </div>
+                    ${fieldImage('president_photo', 'Photo de la Présidente', d.president_photo)}
+                    ${fieldTextarea('president_quote', 'Citation / Extrait affiché sur l\'Accueil', d.president_quote, 5)}
+                </div>
+
+                <div class="form-section-box">
+                    <h3>
+                        <span><i class="fas fa-chart-bar"></i> Chiffres Clés (${stats.length})</span>
+                        <button type="button" class="btn btn-primary btn-sm" onclick='addArrItem("stats", {target: 10, pad: false, label: "Nouvel indicateur"})'>
+                            <i class="fas fa-plus"></i> Ajouter un chiffre
+                        </button>
+                    </h3>
+                    <div class="repeater-list">
+                        ${stats.map((s, i) => `
+                            <div class="repeater-item">
+                                <div class="repeater-item-header">
+                                    <span>Chiffre #${i + 1}</span>
+                                    <div class="repeater-controls">
+                                        <button type="button" class="btn btn-outline btn-sm" ${i === 0 ? 'disabled' : ''} onclick="moveArrItem('stats', ${i}, -1)">▲</button>
+                                        <button type="button" class="btn btn-outline btn-sm" ${i === stats.length - 1 ? 'disabled' : ''} onclick="moveArrItem('stats', ${i}, 1)">▼</button>
+                                        <button type="button" class="btn btn-danger btn-sm" onclick="removeArrItem('stats', ${i})"><i class="fas fa-trash"></i></button>
+                                    </div>
+                                </div>
+                                <div class="form-grid-3">
+                                    <div class="form-group" style="margin:0;">
+                                        <label>Valeur numérique</label>
+                                        <input type="number" value="${escapeHtml(s.target)}" oninput="updateArrItem('stats', ${i}, 'target', parseInt(this.value,10)||0)">
+                                    </div>
+                                    <div class="form-group" style="margin:0;">
+                                        <label>Libellé</label>
+                                        <input type="text" value="${escapeHtml(s.label)}" oninput="updateArrItem('stats', ${i}, 'label', this.value)">
+                                    </div>
+                                    <div class="form-group" style="margin:0; display:flex; align-items:flex-end;">
+                                        <label style="display:flex; align-items:center; gap:0.5rem; cursor:pointer; margin-bottom:0.5rem;">
+                                            <input type="checkbox" style="width:auto;" ${s.pad ? 'checked' : ''} onchange="updateArrItem('stats', ${i}, 'pad', this.checked)">
+                                            Afficher sur 2 chiffres (ex: 07)
+                                        </label>
+                                    </div>
+                                </div>
+                            </div>
+                        `).join('')}
+                    </div>
+                </div>
+
+                <div class="form-section-box">
+                    <h3>
+                        <span><i class="fas fa-heart"></i> Nos Causes (${causes.length})</span>
+                        <button type="button" class="btn btn-primary btn-sm" onclick='addArrItem("causes", {title: "Nouvelle cause", icon: "fas fa-heart", image: "assets/images/causes/peace.webp", description: "Description de la cause...", accent: false})'>
+                            <i class="fas fa-plus"></i> Ajouter une cause
+                        </button>
+                    </h3>
+                    ${fieldText('causes_title', 'Titre de la section Causes', d.causes_title)}
+                    <div class="repeater-list">
+                        ${causes.map((c, i) => `
+                            <div class="repeater-item">
+                                <div class="repeater-item-header">
+                                    <span>Cause #${i + 1} — ${escapeHtml(c.title)}</span>
+                                    <div class="repeater-controls">
+                                        <button type="button" class="btn btn-outline btn-sm" ${i === 0 ? 'disabled' : ''} onclick="moveArrItem('causes', ${i}, -1)">▲</button>
+                                        <button type="button" class="btn btn-outline btn-sm" ${i === causes.length - 1 ? 'disabled' : ''} onclick="moveArrItem('causes', ${i}, 1)">▼</button>
+                                        <button type="button" class="btn btn-danger btn-sm" onclick="removeArrItem('causes', ${i})"><i class="fas fa-trash"></i></button>
+                                    </div>
+                                </div>
+                                <div class="form-grid-2">
+                                    <div class="form-group">
+                                        <label>Titre</label>
+                                        <input type="text" value="${escapeHtml(c.title)}" oninput="updateArrItem('causes', ${i}, 'title', this.value)">
+                                    </div>
+                                    <div class="form-group">
+                                        <label>Classe icône FontAwesome</label>
+                                        <input type="text" value="${escapeHtml(c.icon)}" oninput="updateArrItem('causes', ${i}, 'icon', this.value)">
+                                    </div>
+                                </div>
+                                <div class="form-group">
+                                    <label>Image de la cause</label>
+                                    <div class="img-field-row">
+                                        <img id="prev_cause_${i}" class="img-field-thumb" src="${escapeHtml(resolvePreviewSrc(c.image))}" onerror="this.src='../assets/images/logo.webp'">
+                                        <input type="text" id="cause_${i}" value="${escapeHtml(c.image)}" oninput="updateArrItem('causes', ${i}, 'image', this.value); document.getElementById('prev_cause_${i}').src = resolvePreviewSrc(this.value)">
+                                        <label class="btn btn-outline btn-sm" style="margin:0; cursor:pointer;">
+                                            <i class="fas fa-upload"></i> Importer
+                                            <input type="file" accept="image/*" style="display:none;" onchange="uploadFieldImage(this, 'cause_${i}', 'causes', ${i}, 'image')">
+                                        </label>
+                                    </div>
+                                </div>
+                                <div class="form-group" style="margin:0;">
+                                    <label>Description</label>
+                                    <textarea rows="2" oninput="updateArrItem('causes', ${i}, 'description', this.value)">${escapeHtml(c.description)}</textarea>
+                                </div>
+                            </div>
+                        `).join('')}
+                    </div>
+                </div>
+
+                <div class="form-section-box">
+                    <h3><span><i class="fas fa-bullhorn"></i> Autres sections de l'Accueil</span></h3>
+                    <div class="form-grid-2">
+                        ${fieldText('ri_title', 'Bloc Rotary International — Titre', d.ri_title)}
+                        ${fieldText('ri_btn_text', 'Bloc Rotary International — Bouton', d.ri_btn_text)}
+                    </div>
+                    ${fieldTextarea('ri_text', 'Bloc Rotary International — Texte', d.ri_text, 2)}
+                    <div class="form-grid-3">
+                        ${fieldText('news_title', 'Section Actualités — Titre', d.news_title)}
+                        ${fieldText('news_subtitle', 'Section Actualités — Sous-titre', d.news_subtitle)}
+                        ${fieldText('news_btn_text', 'Section Actualités — Bouton', d.news_btn_text)}
+                    </div>
+                    <div class="form-grid-2">
+                        ${fieldText('cta_title', 'CTA Bas de page — Titre', d.cta_title)}
+                        ${fieldText('cta_btn_text', 'CTA Bas de page — Bouton', d.cta_btn_text)}
+                    </div>
+                    ${fieldTextarea('cta_text', 'CTA Bas de page — Texte', d.cta_text, 2)}
+                </div>
+            `;
+        }
+
+        function renderLeClicEditor(d) {
+            const organs = d.organs || [];
+            const bureau = d.executive_bureau || [];
+            const funcs = d.functioning_items || [];
+
+            return `
+                <div class="form-section-box">
+                    <h3><span><i class="fas fa-heading"></i> En-tête de la page Le CLIC</span></h3>
+                    <div class="form-grid-2">
+                        ${fieldText('header_title', 'Titre principal', d.header_title)}
+                        ${fieldText('header_subtitle', 'Sous-titre', d.header_subtitle)}
+                    </div>
+                    ${fieldText('header_tagline', 'Devise / Tagline dorée', d.header_tagline)}
+                    ${fieldImage('header_bg_image', 'Image de fond de la bannière', d.header_bg_image)}
+                    ${fieldImage('header_map_image', 'Image Carte Rotary Bénin', d.header_map_image)}
+                </div>
+
+                <div class="form-section-box">
+                    <h3><span><i class="fas fa-info-circle"></i> Qui sommes-nous ? &amp; Mission / Vision</span></h3>
+                    ${fieldText('about_title', 'Titre "Qui sommes-nous ?"', d.about_title)}
+                    ${fieldTextarea('about_text', 'Texte "Qui sommes-nous ?"', d.about_text, 3)}
+                    <div class="form-grid-2">
+                        <div>
+                            ${fieldText('mission_title', 'Titre Mission', d.mission_title)}
+                            ${fieldTextarea('mission_text', 'Texte Mission', d.mission_text, 3)}
+                        </div>
+                        <div>
+                            ${fieldText('vision_title', 'Titre Vision', d.vision_title)}
+                            ${fieldTextarea('vision_text', 'Texte Vision', d.vision_text, 3)}
+                        </div>
+                    </div>
+                </div>
+
+                <div class="form-section-box">
+                    <h3><span><i class="fas fa-comment-dots"></i> Le Mot Complet de la Présidente</span></h3>
+                    <div class="form-grid-3">
+                        ${fieldText('president_section_title', 'Titre de section', d.president_section_title)}
+                        ${fieldText('president_name', 'Nom complet', d.president_name)}
+                        ${fieldText('president_signature', 'Signature finale', d.president_signature)}
+                    </div>
+                    ${fieldTextarea('president_role', 'Fonction (affichée sous la photo)', d.president_role, 2)}
+                    ${fieldImage('president_photo', 'Photo de la Présidente', d.president_photo)}
+                    ${fieldTextarea('president_message_html', 'Message complet (format HTML avec balises <p>)', d.president_message_html, 10)}
+                </div>
+
+                <div class="form-section-box" style="background:#eff6ff; border-color:#bfdbfe;">
+                    <h3>
+                        <span><i class="fas fa-user-tie"></i> Leadership National (${(d.governors||[]).length} Gouverneurs, ${(d.assistant_governors||[]).length} AG)</span>
+                        <a href="leadership.html" class="btn btn-primary btn-sm"><i class="fas fa-users-cog"></i> Gérer les Gouverneurs &amp; AG</a>
+                    </h3>
+                    <div class="form-grid-3">
+                        ${fieldText('leadership_title', 'Titre de section Leadership', d.leadership_title)}
+                        ${fieldText('governors_title', 'Sous-titre Gouverneurs', d.governors_title)}
+                        ${fieldText('ag_title', 'Sous-titre Assistants Gouverneurs', d.ag_title)}
+                    </div>
+                    <p style="font-size:0.86rem; color:var(--text-muted);">Pour ajouter, modifier, réordonner ou supprimer les photos et noms des Gouverneurs et Assistants Gouverneurs, utilisez l'onglet dédié <a href="leadership.html" style="color:var(--primary); font-weight:600;">Leadership National</a>.</p>
+                </div>
+
+                <div class="form-section-box">
+                    <h3>
+                        <span><i class="fas fa-sitemap"></i> Organisation — Organes d'Administration (${organs.length})</span>
+                        <button type="button" class="btn btn-primary btn-sm" onclick='addArrItem("organs", {name: "Nouvel organe", icon: "fas fa-users"})'>
+                            <i class="fas fa-plus"></i> Ajouter
+                        </button>
+                    </h3>
+                    <div class="form-grid-2">
+                        ${fieldText('org_title', 'Titre Organisation', d.org_title)}
+                        ${fieldText('organs_title', 'Sous-titre Organes', d.organs_title)}
+                    </div>
+                    ${fieldText('org_intro', 'Phrase d\'introduction', d.org_intro)}
+                    <div class="repeater-list">
+                        ${organs.map((o, i) => `
+                            <div class="repeater-item">
+                                <div class="form-grid-2" style="align-items:end;">
+                                    <div class="form-group" style="margin:0;">
+                                        <label>Nom de l'organe #${i + 1}</label>
+                                        <input type="text" value="${escapeHtml(o.name)}" oninput="updateArrItem('organs', ${i}, 'name', this.value)">
+                                    </div>
+                                    <div style="display:flex; gap:0.5rem; align-items:flex-end;">
+                                        <div class="form-group" style="margin:0; flex:1;">
+                                            <label>Icône</label>
+                                            <input type="text" value="${escapeHtml(o.icon)}" oninput="updateArrItem('organs', ${i}, 'icon', this.value)">
+                                        </div>
+                                        <button type="button" class="btn btn-danger btn-sm" onclick="removeArrItem('organs', ${i})"><i class="fas fa-trash"></i></button>
+                                    </div>
+                                </div>
+                            </div>
+                        `).join('')}
+                    </div>
+                </div>
+
+                <div class="form-section-box">
+                    <h3>
+                        <span><i class="fas fa-user-friends"></i> Bureau Exécutif (${bureau.length}) &amp; Commissaire aux Comptes</span>
+                        <button type="button" class="btn btn-primary btn-sm" onclick='addArrItem("executive_bureau", {title: "Nouveau poste", duration: "Durée : 1 an", icon: "fas fa-briefcase"})'>
+                            <i class="fas fa-plus"></i> Ajouter
+                        </button>
+                    </h3>
+                    ${fieldText('bureau_title', 'Titre Bureau Exécutif', d.bureau_title)}
+                    <div class="repeater-list" style="margin-bottom:1.25rem;">
+                        ${bureau.map((b, i) => `
+                            <div class="repeater-item">
+                                <div class="form-grid-3" style="align-items:end;">
+                                    <div class="form-group" style="margin:0;">
+                                        <label>Intitulé</label>
+                                        <input type="text" value="${escapeHtml(b.title)}" oninput="updateArrItem('executive_bureau', ${i}, 'title', this.value)">
+                                    </div>
+                                    <div class="form-group" style="margin:0;">
+                                        <label>Durée / Description</label>
+                                        <input type="text" value="${escapeHtml(b.duration)}" oninput="updateArrItem('executive_bureau', ${i}, 'duration', this.value)">
+                                    </div>
+                                    <div style="display:flex; gap:0.5rem; align-items:flex-end;">
+                                        <div class="form-group" style="margin:0; flex:1;">
+                                            <label>Icône</label>
+                                            <input type="text" value="${escapeHtml(b.icon)}" oninput="updateArrItem('executive_bureau', ${i}, 'icon', this.value)">
+                                        </div>
+                                        <button type="button" class="btn btn-danger btn-sm" onclick="removeArrItem('executive_bureau', ${i})"><i class="fas fa-trash"></i></button>
+                                    </div>
+                                </div>
+                            </div>
+                        `).join('')}
+                    </div>
+                    <div class="form-grid-2">
+                        ${fieldText('audit_title', 'Bloc Audit — Titre', d.audit_title)}
+                        ${fieldText('audit_text', 'Bloc Audit — Texte', d.audit_text)}
+                    </div>
+                </div>
+
+                <div class="form-section-box">
+                    <h3>
+                        <span><i class="fas fa-cogs"></i> Fonctionnement (${funcs.length}) &amp; Lien District 9103</span>
+                        <button type="button" class="btn btn-primary btn-sm" onclick='addArrItem("functioning_items", {icon: "fas fa-check", label: "", text: "Nouveau point de fonctionnement"})'>
+                            <i class="fas fa-plus"></i> Ajouter un point
+                        </button>
+                    </h3>
+                    ${fieldText('functioning_title', 'Titre Fonctionnement', d.functioning_title)}
+                    <div class="repeater-list" style="margin-bottom:1.25rem;">
+                        ${funcs.map((f, i) => `
+                            <div class="repeater-item">
+                                <div class="form-grid-3" style="align-items:end;">
+                                    <div class="form-group" style="margin:0;">
+                                        <label>Libellé en gras (optionnel)</label>
+                                        <input type="text" value="${escapeHtml(f.label)}" oninput="updateArrItem('functioning_items', ${i}, 'label', this.value)">
+                                    </div>
+                                    <div class="form-group" style="margin:0;">
+                                        <label>Texte</label>
+                                        <input type="text" value="${escapeHtml(f.text)}" oninput="updateArrItem('functioning_items', ${i}, 'text', this.value)">
+                                    </div>
+                                    <div style="display:flex; gap:0.5rem; align-items:flex-end;">
+                                        <div class="form-group" style="margin:0; flex:1;">
+                                            <label>Icône</label>
+                                            <input type="text" value="${escapeHtml(f.icon)}" oninput="updateArrItem('functioning_items', ${i}, 'icon', this.value)">
+                                        </div>
+                                        <button type="button" class="btn btn-danger btn-sm" onclick="removeArrItem('functioning_items', ${i})"><i class="fas fa-trash"></i></button>
+                                    </div>
+                                </div>
+                            </div>
+                        `).join('')}
+                    </div>
+
+                    ${fieldText('ri_link_title', 'Titre Lien Rotary International', d.ri_link_title)}
+                    ${fieldTextarea('ri_link_text', 'Texte Lien Rotary International', d.ri_link_text, 3)}
+                    <div class="form-grid-2">
+                        ${fieldText('district_label', 'Nom du District (ex: District 9103)', d.district_label)}
+                        ${fieldText('district_text', 'Pays couverts', d.district_text)}
+                        ${fieldText('district_btn_text', 'Texte du bouton District', d.district_btn_text)}
+                        ${fieldText('district_btn_url', 'Lien du site District', d.district_btn_url)}
+                    </div>
+                </div>
+            `;
+        }
+
+        function renderClubsEditor(d) {
+            return `
+                <div class="form-section-box" style="background:#eff6ff; border-color:#bfdbfe;">
+                    <h3>
+                        <span><i class="fas fa-users"></i> Annuaire des Clubs</span>
+                        <a href="clubs.html" class="btn btn-primary btn-sm"><i class="fas fa-list"></i> Gérer la liste des Clubs</a>
+                    </h3>
+                    <p style="font-size:0.88rem; color:var(--text-muted);">Modifiez ici les textes et la bannière de la page <strong>clubs.html</strong>. Pour ajouter, modifier ou supprimer un club (président, secrétaire, téléphone, email...), ouvrez la section <a href="clubs.html" style="color:var(--primary); font-weight:600;">Clubs</a>.</p>
+                </div>
+                <div class="form-section-box">
+                    <h3><span><i class="fas fa-heading"></i> En-tête &amp; Introduction</span></h3>
+                    ${fieldText('header_title', 'Titre principal de la bannière', d.header_title)}
+                    ${fieldText('header_subtitle', 'Sous-titre', d.header_subtitle)}
+                    ${fieldImage('header_bg_image', 'Image de fond de la bannière', d.header_bg_image)}
+                    ${fieldTextarea('intro_text', 'Paragraphe d\'introduction', d.intro_text, 3)}
+                </div>
+                <div class="form-section-box">
+                    <h3><span><i class="fas fa-bullhorn"></i> Appel à l'action (Bas de page)</span></h3>
+                    ${fieldText('cta_title', 'Titre CTA', d.cta_title)}
+                    <div class="form-grid-2">
+                        ${fieldText('cta_btn1_text', 'Texte Bouton 1', d.cta_btn1_text)}
+                        ${fieldText('cta_btn2_text', 'Texte Bouton 2', d.cta_btn2_text)}
+                    </div>
+                </div>
+            `;
+        }
+
+        function renderActionsEditor(d) {
+            return `
+                <div class="form-section-box" style="background:#eff6ff; border-color:#bfdbfe;">
+                    <h3>
+                        <span><i class="fas fa-hand-holding-heart"></i> Projets &amp; Actions des Clubs</span>
+                        <a href="actions.html" class="btn btn-primary btn-sm"><i class="fas fa-list"></i> Gérer les Actions</a>
+                    </h3>
+                    <p style="font-size:0.88rem; color:var(--text-muted);">Modifiez ci-dessous les textes des pages <strong>actions.html</strong> et <strong>proposer-action.html</strong>.</p>
+                </div>
+                <div class="form-section-box">
+                    <h3><span><i class="fas fa-heading"></i> Page Actions &amp; Projets</span></h3>
+                    ${fieldText('header_title', 'Titre de la bannière', d.header_title)}
+                    ${fieldTextarea('header_description', 'Description de la bannière', d.header_description, 3)}
+                    ${fieldImage('header_bg_image', 'Image de fond de la bannière', d.header_bg_image)}
+                    <div class="form-grid-2">
+                        ${fieldText('cta_title', 'CTA Bas de page — Titre', d.cta_title)}
+                        ${fieldText('cta_btn_text', 'CTA Bas de page — Bouton', d.cta_btn_text)}
+                    </div>
+                    ${fieldText('cta_text', 'CTA Bas de page — Texte', d.cta_text)}
+                </div>
+                <div class="form-section-box">
+                    <h3><span><i class="fas fa-plus-circle"></i> Page "Proposer une Action"</span></h3>
+                    ${fieldText('propose_title', 'Titre de la page Proposer une Action', d.propose_title)}
+                    ${fieldTextarea('propose_description', 'Texte d\'introduction du formulaire', d.propose_description, 3)}
+                </div>
+            `;
+        }
+
+        function renderActualitesEditor(d) {
+            return `
+                <div class="form-section-box" style="background:#eff6ff; border-color:#bfdbfe;">
+                    <h3>
+                        <span><i class="fas fa-newspaper"></i> Articles &amp; Annonces</span>
+                        <a href="news.html" class="btn btn-primary btn-sm"><i class="fas fa-newspaper"></i> Gérer tous les articles</a>
+                    </h3>
+                    <p style="font-size:0.88rem; color:var(--text-muted);">Modifiez ci-dessous la bannière et l'encart social de la page <strong>actualites.html</strong>. Pour créer, modifier ou supprimer un article, utilisez la section <a href="news.html" style="color:var(--primary); font-weight:600;">Actualités</a>.</p>
+                </div>
+                <div class="form-section-box">
+                    <h3><span><i class="fas fa-heading"></i> Bannière &amp; Encart Réseaux Sociaux</span></h3>
+                    ${fieldText('header_title', 'Titre de la bannière', d.header_title)}
+                    ${fieldTextarea('header_description', 'Description', d.header_description, 3)}
+                    ${fieldImage('header_bg_image', 'Image de fond de la bannière', d.header_bg_image)}
+                    <div class="form-grid-2">
+                        ${fieldText('cta_title', 'Encart bas de page — Titre', d.cta_title)}
+                        ${fieldText('cta_text', 'Encart bas de page — Texte', d.cta_text)}
+                    </div>
+                </div>
+            `;
+        }
+
+        function renderRotaryEditor(d) {
+            const values = d.values || [];
+            const questions = d.four_way_questions || [];
+            const axes = d.axes || [];
+            const impacts = d.foundation_impacts || [];
+
+            return `
+                <div class="form-section-box">
+                    <h3><span><i class="fas fa-heading"></i> En-tête de la page Le Rotary</span></h3>
+                    ${fieldText('header_title', 'Titre principal', d.header_title)}
+                    <div class="form-grid-2">
+                        ${fieldText('header_subtitle1', 'Sous-titre 1', d.header_subtitle1)}
+                        ${fieldText('header_subtitle2', 'Sous-titre 2', d.header_subtitle2)}
+                    </div>
+                    ${fieldImage('header_bg_image', 'Image de fond', d.header_bg_image)}
+                </div>
+
+                <div class="form-section-box">
+                    <h3><span><i class="fas fa-globe"></i> Présentation &amp; Mission</span></h3>
+                    ${fieldText('intro_title', 'Titre de présentation', d.intro_title)}
+                    ${fieldTextarea('intro_text', 'Texte de présentation', d.intro_text, 3)}
+                    ${fieldText('mission_title', 'Titre Notre Mission', d.mission_title)}
+                    ${fieldTextarea('mission_text', 'Texte Notre Mission', d.mission_text, 3)}
+                </div>
+
+                <div class="form-section-box">
+                    <h3><span><i class="fas fa-hands-helping"></i> Rotaract &amp; Interact</span></h3>
+                    <div class="form-grid-2">
+                        <div>
+                            ${fieldText('rotaract_title', 'Titre Rotaract', d.rotaract_title)}
+                            ${fieldTextarea('rotaract_lead', 'Rotaract — Accroche', d.rotaract_lead, 2)}
+                            ${fieldTextarea('rotaract_p2', 'Rotaract — Paragraphe 2', d.rotaract_p2, 3)}
+                            ${fieldTextarea('rotaract_p3', 'Rotaract — Paragraphe 3', d.rotaract_p3, 3)}
+                        </div>
+                        <div>
+                            ${fieldText('interact_title', 'Titre Interact', d.interact_title)}
+                            ${fieldTextarea('interact_lead', 'Interact — Accroche', d.interact_lead, 2)}
+                            ${fieldTextarea('interact_p2', 'Interact — Paragraphe 2', d.interact_p2, 3)}
+                            ${fieldTextarea('interact_p3', 'Interact — Paragraphe 3', d.interact_p3, 3)}
+                        </div>
+                    </div>
+                </div>
+
+                <div class="form-section-box">
+                    <h3>
+                        <span><i class="fas fa-star"></i> Valeurs Fondamentales (${values.length})</span>
+                        <button type="button" class="btn btn-primary btn-sm" onclick='addArrItem("values", "Nouvelle valeur")'><i class="fas fa-plus"></i> Ajouter</button>
+                    </h3>
+                    ${fieldText('values_title', 'Titre Valeurs', d.values_title)}
+                    <div class="repeater-list" style="margin-bottom:1rem;">
+                        ${values.map((v, i) => `
+                            <div style="display:flex; gap:0.5rem;">
+                                <input type="text" value="${escapeHtml(v)}" oninput="updateArrItem('values', ${i}, null, this.value)" style="flex:1; padding:0.55rem 0.75rem; border:1px solid #d1d5db; border-radius:6px;">
+                                <button type="button" class="btn btn-danger btn-sm" onclick="removeArrItem('values', ${i})"><i class="fas fa-trash"></i></button>
+                            </div>
+                        `).join('')}
+                    </div>
+                    ${fieldTextarea('values_text', 'Texte explicatif des valeurs', d.values_text, 3)}
+                </div>
+
+                <div class="form-section-box">
+                    <h3>
+                        <span><i class="fas fa-question-circle"></i> Le Critère des 4 Questions (${questions.length})</span>
+                        <button type="button" class="btn btn-primary btn-sm" onclick='addArrItem("four_way_questions", "Nouvelle question ?")'><i class="fas fa-plus"></i> Ajouter</button>
+                    </h3>
+                    ${fieldText('four_way_title', 'Titre', d.four_way_title)}
+                    ${fieldTextarea('four_way_intro', 'Texte d\'introduction', d.four_way_intro, 3)}
+                    <div class="repeater-list">
+                        ${questions.map((q, i) => `
+                            <div style="display:flex; gap:0.5rem;">
+                                <input type="text" value="${escapeHtml(q)}" oninput="updateArrItem('four_way_questions', ${i}, null, this.value)" style="flex:1; padding:0.55rem 0.75rem; border:1px solid #d1d5db; border-radius:6px;">
+                                <button type="button" class="btn btn-danger btn-sm" onclick="removeArrItem('four_way_questions', ${i})"><i class="fas fa-trash"></i></button>
+                            </div>
+                        `).join('')}
+                    </div>
+                </div>
+
+                <div class="form-section-box">
+                    <h3>
+                        <span><i class="fas fa-bullseye"></i> Axes d'Intervention Prioritaires (${axes.length})</span>
+                        <button type="button" class="btn btn-primary btn-sm" onclick='addArrItem("axes", "Nouvel axe prioritaire")'><i class="fas fa-plus"></i> Ajouter</button>
+                    </h3>
+                    ${fieldText('axes_title', 'Titre', d.axes_title)}
+                    <div class="repeater-list">
+                        ${axes.map((a, i) => `
+                            <div style="display:flex; gap:0.5rem;">
+                                <input type="text" value="${escapeHtml(a)}" oninput="updateArrItem('axes', ${i}, null, this.value)" style="flex:1; padding:0.55rem 0.75rem; border:1px solid #d1d5db; border-radius:6px;">
+                                <button type="button" class="btn btn-danger btn-sm" onclick="removeArrItem('axes', ${i})"><i class="fas fa-trash"></i></button>
+                            </div>
+                        `).join('')}
+                    </div>
+                </div>
+
+                <div class="form-section-box">
+                    <h3>
+                        <span><i class="fas fa-donate"></i> Notre Fondation Rotary</span>
+                        <button type="button" class="btn btn-primary btn-sm" onclick='addArrItem("foundation_impacts", {amount: "10 $", text: "Impact d\'un don"})'><i class="fas fa-plus"></i> Ajouter un impact</button>
+                    </h3>
+                    ${fieldText('foundation_title', 'Titre Fondation', d.foundation_title)}
+                    ${fieldTextarea('foundation_text', 'Présentation de la Fondation', d.foundation_text, 4)}
+                    <div class="repeater-list" style="margin-bottom:1.25rem;">
+                        ${impacts.map((imp, i) => `
+                            <div class="repeater-item">
+                                <div style="display:flex; gap:0.65rem; align-items:end;">
+                                    <div class="form-group" style="margin:0; width:130px;">
+                                        <label>Montant</label>
+                                        <input type="text" value="${escapeHtml(imp.amount)}" oninput="updateArrItem('foundation_impacts', ${i}, 'amount', this.value)">
+                                    </div>
+                                    <div class="form-group" style="margin:0; flex:1;">
+                                        <label>Impact concret</label>
+                                        <input type="text" value="${escapeHtml(imp.text)}" oninput="updateArrItem('foundation_impacts', ${i}, 'text', this.value)">
+                                    </div>
+                                    <button type="button" class="btn btn-danger btn-sm" onclick="removeArrItem('foundation_impacts', ${i})"><i class="fas fa-trash"></i></button>
+                                </div>
+                            </div>
+                        `).join('')}
+                    </div>
+                    <div class="form-grid-2">
+                        ${fieldText('foundation_donate_text', 'Bouton Don — Texte', d.foundation_donate_text)}
+                        ${fieldText('foundation_donate_url', 'Bouton Don — URL', d.foundation_donate_url)}
+                        ${fieldText('foundation_site_text', 'Bouton Site Officiel — Texte', d.foundation_site_text)}
+                        ${fieldText('foundation_site_url', 'Bouton Site Officiel — URL', d.foundation_site_url)}
+                    </div>
+                </div>
+            `;
+        }
+
+        function renderRejoindreEditor(d) {
+            return `
+                <div class="form-section-box">
+                    <h3><span><i class="fas fa-user-plus"></i> Page "Nous Rejoindre"</span></h3>
+                    ${fieldText('header_title', 'Titre principal', d.header_title)}
+                    ${fieldTextarea('header_subtitle', 'Sous-titre d\'invitation', d.header_subtitle, 3)}
+                    <div class="form-grid-2">
+                        ${fieldText('submit_btn_text', 'Texte du bouton d\'envoi', d.submit_btn_text)}
+                        ${fieldText('privacy_note', 'Note de confidentialité', d.privacy_note)}
+                    </div>
+                </div>
+                <div class="form-section-box">
+                    <h3><span><i class="fas fa-check-circle"></i> Message de confirmation &amp; Pied de formulaire</span></h3>
+                    ${fieldText('success_title', 'Titre du message de succès', d.success_title)}
+                    ${fieldTextarea('success_text', 'Texte du message de succès', d.success_text, 2)}
+                    <div class="form-grid-2">
+                        ${fieldText('bottom_text', 'Texte d\'aide bas de page', d.bottom_text)}
+                        ${fieldText('bottom_btn_text', 'Bouton bas de page', d.bottom_btn_text)}
+                    </div>
+                </div>
+            `;
+        }
+
+        const RENDERERS = {
+            global: renderGlobalEditor,
+            accueil: renderAccueilEditor,
+            le_clic: renderLeClicEditor,
+            clubs: renderClubsEditor,
+            actions: renderActionsEditor,
+            actualites: renderActualitesEditor,
+            rotary: renderRotaryEditor,
+            rejoindre: renderRejoindreEditor
+        };
+
+        function renderTabs() {
+            const nav = document.getElementById('pages-tab-nav');
+            nav.innerHTML = window.CLIC_CMS.PAGES_META.map(meta => `
+                <button type="button" class="tab-nav-btn ${meta.key === activePageKey ? 'active' : ''}" onclick="selectPage('${meta.key}')">
+                    <i class="fas ${meta.icon}"></i> ${meta.label.replace('Page ', '')}
+                </button>
+            `).join('');
+        }
+
+        function renderActiveEditor() {
+            const meta = window.CLIC_CMS.PAGES_META.find(m => m.key === activePageKey);
+            const data = cmsStore[activePageKey].data;
+            document.getElementById('preview-page-link').href = '../' + (meta ? meta.url : 'index.html');
+            document.getElementById('save-bar-label').textContent = `Édition active : ${meta ? meta.label : activePageKey} — Les modifications s'appliquent instantanément sur le site.`;
+            const body = document.getElementById('page-editor-body');
+            body.innerHTML = RENDERERS[activePageKey](data);
+            renderTabs();
+        }
+
+        function selectPage(pageKey) {
+            syncSimpleFieldsToState();
+            activePageKey = pageKey;
+            const url = new URL(window.location);
+            url.searchParams.set('page', pageKey);
+            window.history.replaceState({}, '', url);
+            renderActiveEditor();
+        }
+
+        async function saveActivePage() {
+            syncSimpleFieldsToState();
+            const topBtn = document.getElementById('top-save-btn');
+            const botBtn = document.getElementById('bottom-save-btn');
+            topBtn.disabled = botBtn.disabled = true;
+            try {
+                const id = await window.CLIC_CMS.saveCmsPage(supabaseClient, activePageKey, cmsStore[activePageKey].data);
+                cmsStore[activePageKey].rowId = id;
+                cmsStore[activePageKey].updatedAt = new Date().toISOString();
+                showToast('Modifications enregistrées et publiées en direct !', 'success');
+            } catch (err) {
+                showToast('Erreur de sauvegarde : ' + err.message, 'error');
+            } finally {
+                topBtn.disabled = botBtn.disabled = false;
+            }
+        }
+
+        async function resetActivePage() {
+            const meta = window.CLIC_CMS.PAGES_META.find(m => m.key === activePageKey);
+            if (!confirm(`Réinitialiser "${meta ? meta.label : activePageKey}" avec les contenus par défaut d'origine ?`)) return;
+            try {
+                const def = await window.CLIC_CMS.resetCmsPage(supabaseClient, activePageKey);
+                cmsStore[activePageKey].data = def;
+                renderActiveEditor();
+                showToast('Page réinitialisée aux valeurs par défaut.', 'info');
+            } catch (err) {
+                showToast('Erreur : ' + err.message, 'error');
+            }
+        }
+
+        document.addEventListener('DOMContentLoaded', async () => {
+            const params = new URLSearchParams(window.location.search);
+            const requested = params.get('page');
+            if (requested && window.CLIC_CMS.DEFAULTS[requested]) {
+                activePageKey = requested;
+            }
+            cmsStore = await window.CLIC_CMS.loadAllCmsPages(supabaseClient);
+            renderActiveEditor();
+        });
+    </script>
+</body>
+</html>

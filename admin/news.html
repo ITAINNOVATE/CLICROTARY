@@ -5,61 +5,80 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Gestion des Actualités - CLIC Rotary Admin</title>
     <link rel="stylesheet" href="assets/css/admin.css">
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="../assets/js/cms-defaults.js"></script>
     <script src="assets/js/admin.js"></script>
-    <!-- Include CKEditor for rich text editing -->
+    <!-- CKEditor 5 for rich text editing -->
     <script src="https://cdn.ckeditor.com/ckeditor5/36.0.1/classic/ckeditor.js"></script>
 </head>
 <body>
-    <div class="sidebar">
-        <div class="sidebar-logo"><i class="fas fa-gear"></i> CLIC Rotary</div>
-        <ul class="nav-menu">
-            <li class="nav-item"><a href="index.html" class="nav-link"><i class="fas fa-home"></i> Tableau de bord</a></li>
-            <li class="nav-item"><a href="clubs.html" class="nav-link"><i class="fas fa-users"></i> Clubs</a></li>
-            <li class="nav-item"><a href="actions.html" class="nav-link"><i class="fas fa-hand-holding-heart"></i> Actions</a></li>
-            <li class="nav-item"><a href="news.html" class="nav-link active"><i class="fas fa-newspaper"></i> Actualités</a></li>
-        </ul>
-        <a onclick="logout()" class="logout-btn"><i class="fas fa-sign-out-alt"></i> Déconnexion</a>
-    </div>
+    <div class="sidebar"></div>
 
     <main class="main-content">
         <header class="header">
-            <h1>Gestion des Actualités</h1>
-            <button class="btn btn-primary" onclick="openModal()">+ Nouvel Article</button>
+            <div>
+                <h1>Gestion des Actualités</h1>
+                <p class="header-subtitle">Publiez, modifiez ou supprimez les annonces officielles, événements et articles du CLIC Rotary Bénin.</p>
+            </div>
+            <div class="header-actions">
+                <a href="pages.html?page=actualites" class="btn btn-outline"><i class="fas fa-file-alt"></i> Textes de la page</a>
+                <a href="../actualites.html" target="_blank" class="btn btn-outline"><i class="fas fa-external-link-alt"></i> Voir</a>
+                <button class="btn btn-primary" onclick="openModal()"><i class="fas fa-plus"></i> Nouvel Article</button>
+            </div>
         </header>
 
         <div class="data-card">
-            <table class="data-table">
-                <thead>
-                    <tr>
-                        <th>Titre</th>
-                        <th>Catégorie</th>
-                        <th>Date</th>
-                        <th>Actions</th>
-                    </tr>
-                </thead>
-                <tbody id="news-tbody">
-                    <tr><td colspan="4">Chargement...</td></tr>
-                </tbody>
-            </table>
+            <div class="filter-toolbar">
+                <input type="text" id="news-search" placeholder="Rechercher un article par titre ou club..." oninput="renderNewsTable()">
+                <select id="news-cat-filter" onchange="renderNewsTable()">
+                    <option value="">Toutes les catégories</option>
+                    <option value="Annonces officielles">Annonces officielles</option>
+                    <option value="Actualités des clubs">Actualités des clubs</option>
+                    <option value="Événements">Événements</option>
+                    <option value="Temps forts nationaux">Temps forts nationaux</option>
+                    <option value="International">International</option>
+                </select>
+                <span id="news-count-label" style="align-self:center; font-size:0.86rem; color:var(--text-muted); font-weight:600;"></span>
+            </div>
+
+            <div class="table-responsive">
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th style="width:76px;">Photo</th>
+                            <th>Titre &amp; Club</th>
+                            <th>Catégorie</th>
+                            <th>Date</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="news-tbody">
+                        <tr><td colspan="5">Chargement...</td></tr>
+                    </tbody>
+                </table>
+            </div>
         </div>
     </main>
 
     <!-- Modal Form -->
-    <div id="news-modal" style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.5); z-index:1000; overflow-y:auto;">
-        <div style="background:white; margin:2% auto; padding:2.5rem; width:95%; max-width:900px; border-radius:8px;">
-            <h2 id="modal-title">Nouvel Article</h2>
-            <form id="news-form" style="margin-top:1.5rem;">
+    <div id="news-modal" class="modal-overlay">
+        <div class="modal-box" style="max-width:900px;">
+            <div class="modal-header">
+                <h2 id="modal-title">Nouvel Article</h2>
+                <button class="modal-close" onclick="closeModal()">&times;</button>
+            </div>
+            <form id="news-form">
                 <input type="hidden" id="news-id">
-                <div class="stats-grid" style="grid-template-columns:2fr 1fr;">
+
+                <div class="form-grid-2">
                     <div class="form-group">
-                        <label>Titre de l'Article</label>
+                        <label>Titre de l'Article *</label>
                         <input type="text" id="news-title" required>
                     </div>
                     <div class="form-group">
-                        <label>Catégorie</label>
-                        <select id="news-category" required style="width:100%; padding:0.75rem; border:1px solid #ddd; border-radius:4px;">
+                        <label>Catégorie *</label>
+                        <select id="news-category" required>
                             <option value="Annonces officielles">Annonces officielles</option>
                             <option value="Actualités des clubs">Actualités des clubs</option>
                             <option value="Événements">Événements</option>
@@ -67,34 +86,43 @@
                             <option value="International">International</option>
                         </select>
                     </div>
-                </div>
-                <div class="stats-grid" style="grid-template-columns:1fr 1fr;">
                     <div class="form-group">
                         <label>Date / Période</label>
-                        <input type="text" id="news-date" placeholder="Ex: 24 Janvier 2026">
+                        <input type="text" id="news-date" placeholder="Ex: 24 Octobre 2026">
                     </div>
                     <div class="form-group">
                         <label>Club / Entité</label>
-                        <input type="text" id="news-club" placeholder="Ex: District 9103">
+                        <input type="text" id="news-club" placeholder="Ex: CLIC Rotary Bénin">
                     </div>
                 </div>
+
                 <div class="form-group">
-                    <label>Image de Couverture (URL)</label>
-                    <input type="text" id="news-image" placeholder="Ex: https://lien-image.jpg">
+                    <label>Image de Couverture (URL ou Import optimisé WebP)</label>
+                    <div class="img-field-row">
+                        <img id="news-img-preview" class="img-field-thumb" src="../assets/images/logo.webp" alt="Aperçu">
+                        <input type="text" id="news-image" placeholder="assets/images/... ou https://..." oninput="document.getElementById('news-img-preview').src = resolvePreviewSrc(this.value)">
+                        <label class="btn btn-outline btn-sm" style="margin:0; cursor:pointer;">
+                            <i class="fas fa-upload"></i> Importer (WebP)
+                            <input type="file" accept="image/*" style="display:none;" onchange="uploadNewsImage(this)">
+                        </label>
+                    </div>
                 </div>
+
                 <div class="form-group">
-                    <label>Résumé court</label>
-                    <textarea id="news-summary" rows="2" style="width:100%; padding:0.75rem; border:1px solid #ddd; border-radius:4px;"></textarea>
+                    <label>Résumé court (affiché sur la carte &amp; aperçu)</label>
+                    <textarea id="news-summary" rows="2"></textarea>
                 </div>
+
                 <div class="form-group">
-                    <label>Contenu de l'Article (HTML)</label>
+                    <label>Contenu de l'Article</label>
                     <div id="editor-container">
                         <textarea id="news-content"></textarea>
                     </div>
                 </div>
-                <div style="display:flex; justify-content:flex-end; gap:1rem; margin-top:1.5rem;">
+
+                <div style="display:flex; justify-content:flex-end; gap:0.75rem; margin-top:1.5rem;">
                     <button type="button" class="btn btn-secondary" onclick="closeModal()">Annuler</button>
-                    <button type="submit" class="btn btn-primary">Enregistrer</button>
+                    <button type="submit" class="btn btn-primary" id="news-save-btn"><i class="fas fa-save"></i> Enregistrer</button>
                 </div>
             </form>
         </div>
@@ -104,28 +132,88 @@
         const tbody = document.getElementById('news-tbody');
         const modal = document.getElementById('news-modal');
         const form = document.getElementById('news-form');
-        let editor;
+        let editor = null;
+        let allNews = [];
+        let newsMap = {};
 
-        // Initialize CKEditor
         ClassicEditor
             .create(document.querySelector('#news-content'))
             .then(newEditor => { editor = newEditor; })
             .catch(error => { console.error(error); });
 
         async function fetchNews() {
-            const { data, error } = await supabaseClient.from('news').select('*').order('created_at', { ascending: false });
-            if (data) {
-                tbody.innerHTML = data.map(item => `
-                    <tr>
-                        <td>${item.title}</td>
-                        <td>${item.category}</td>
-                        <td>${item.date}</td>
-                        <td>
-                            <button class="btn btn-secondary btn-sm" onclick='openModal(${JSON.stringify(item).replace(/'/g, "&apos;")})'>Editer</button>
-                            <button class="btn btn-danger btn-sm" onclick="deleteNews(${item.id})">Supprimer</button>
-                        </td>
-                    </tr>
-                `).join('');
+            const { data, error } = await supabaseClient
+                .from('news')
+                .select('*')
+                .eq('platform_id', PLATFORM_ID)
+                .neq('category', CMS_CATEGORY)
+                .order('created_at', { ascending: false });
+
+            if (error) {
+                showToast('Erreur chargement actualités : ' + error.message, 'error');
+                return;
+            }
+            allNews = data || [];
+            newsMap = {};
+            allNews.forEach(item => { newsMap[item.id] = item; });
+            renderNewsTable();
+        }
+
+        function renderNewsTable() {
+            const q = (document.getElementById('news-search').value || '').toLowerCase().trim();
+            const cat = document.getElementById('news-cat-filter').value;
+
+            const filtered = allNews.filter(item => {
+                const matchCat = !cat || item.category === cat;
+                const matchQ = !q ||
+                    (item.title || '').toLowerCase().includes(q) ||
+                    (item.club || '').toLowerCase().includes(q) ||
+                    (item.summary || '').toLowerCase().includes(q);
+                return matchCat && matchQ;
+            });
+
+            document.getElementById('news-count-label').textContent = `${filtered.length} / ${allNews.length} article(s)`;
+
+            if (filtered.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="5" style="text-align:center; padding:2rem; color:var(--text-muted);">Aucun article trouvé.</td></tr>';
+                return;
+            }
+
+            tbody.innerHTML = filtered.map(item => `
+                <tr>
+                    <td>
+                        <img src="${escapeHtml(resolvePreviewSrc(item.image))}" alt="" class="img-field-thumb" style="width:60px; height:44px;" onerror="this.src='../assets/images/logo.webp'">
+                    </td>
+                    <td>
+                        <strong>${escapeHtml(item.title)}</strong>
+                        ${item.club ? '<br><small style="color:var(--text-muted);">' + escapeHtml(item.club) + '</small>' : ''}
+                    </td>
+                    <td><span class="badge">${escapeHtml(item.category || 'Actualité')}</span></td>
+                    <td style="white-space:nowrap;">${escapeHtml(item.date || '-')}</td>
+                    <td style="white-space:nowrap;">
+                        <a href="../actualite-detail.html?id=${item.id}" target="_blank" class="btn btn-outline btn-sm" title="Voir"><i class="fas fa-eye"></i></a>
+                        <button class="btn btn-secondary btn-sm" onclick="editNews(${item.id})" title="Modifier"><i class="fas fa-pen"></i> Éditer</button>
+                        <button class="btn btn-danger btn-sm" onclick="deleteNews(${item.id})" title="Supprimer"><i class="fas fa-trash"></i></button>
+                    </td>
+                </tr>
+            `).join('');
+        }
+
+        function editNews(id) {
+            const item = newsMap[id];
+            if (item) openModal(item);
+        }
+
+        async function uploadNewsImage(input) {
+            if (!input.files || !input.files[0]) return;
+            showToast('Optimisation WebP et chargement...', 'info');
+            try {
+                const url = await window.CLIC_CMS.uploadCmsImage(supabaseClient, input.files[0], 'news');
+                document.getElementById('news-image').value = url;
+                document.getElementById('news-img-preview').src = resolvePreviewSrc(url);
+                showToast('Image optimisée en WebP prête !', 'success');
+            } catch (e) {
+                showToast('Erreur image : ' + e.message, 'error');
             }
         }
 
@@ -134,18 +222,22 @@
             if (item) {
                 document.getElementById('modal-title').textContent = "Modifier l'Article";
                 document.getElementById('news-id').value = item.id;
-                document.getElementById('news-title').value = item.title;
-                document.getElementById('news-category').value = item.category;
-                document.getElementById('news-date').value = item.date;
-                document.getElementById('news-club').value = item.club;
+                document.getElementById('news-title').value = item.title || '';
+                document.getElementById('news-category').value = item.category || 'Annonces officielles';
+                document.getElementById('news-date').value = item.date || '';
+                document.getElementById('news-club').value = item.club || '';
                 document.getElementById('news-image').value = item.image || '';
-                document.getElementById('news-summary').value = item.summary;
-                editor.setData(item.content || '');
+                document.getElementById('news-img-preview').src = resolvePreviewSrc(item.image || '');
+                document.getElementById('news-summary').value = item.summary || '';
+                if (editor) editor.setData(item.content || '');
+                else document.getElementById('news-content').value = item.content || '';
             } else {
-                document.getElementById('modal-title').textContent = "Nouvel Article";
+                document.getElementById('modal-title').textContent = 'Nouvel Article';
                 form.reset();
-                editor.setData('');
+                if (editor) editor.setData('');
+                else document.getElementById('news-content').value = '';
                 document.getElementById('news-id').value = '';
+                document.getElementById('news-img-preview').src = '../assets/images/logo.webp';
             }
         }
 
@@ -155,34 +247,42 @@
 
         form.onsubmit = async (e) => {
             e.preventDefault();
+            const btn = document.getElementById('news-save-btn');
+            btn.disabled = true;
             const id = document.getElementById('news-id').value;
             const newsData = {
-                platform_id: '219dab14-b1e2-4594-834e-e09dd0930b2a',
-                title: document.getElementById('news-title').value,
+                platform_id: PLATFORM_ID,
+                title: document.getElementById('news-title').value.trim(),
                 category: document.getElementById('news-category').value,
-                date: document.getElementById('news-date').value,
-                club: document.getElementById('news-club').value,
-                image: document.getElementById('news-image').value,
-                summary: document.getElementById('news-summary').value,
-                content: editor.getData()
+                date: document.getElementById('news-date').value.trim(),
+                club: document.getElementById('news-club').value.trim(),
+                image: document.getElementById('news-image').value.trim(),
+                summary: document.getElementById('news-summary').value.trim(),
+                content: editor ? editor.getData() : document.getElementById('news-content').value
             };
 
-            const { error } = id 
+            const { error } = id
                 ? await supabaseClient.from('news').update(newsData).eq('id', id)
                 : await supabaseClient.from('news').insert([newsData]);
 
-            if (error) alert("Erreur: " + error.message);
-            else {
+            btn.disabled = false;
+            if (error) {
+                showToast('Erreur : ' + error.message, 'error');
+            } else {
                 closeModal();
                 fetchNews();
+                showToast(id ? 'Article mis à jour !' : 'Nouvel article publié !', 'success');
             }
         };
 
         async function deleteNews(id) {
-            if (confirm("Supprimer cet article ?")) {
-                const { error } = await supabaseClient.from('news').delete().eq('id', id);
-                if (error) alert("Erreur: " + error.message);
-                else fetchNews();
+            const item = newsMap[id];
+            if (!confirm(`Supprimer définitivement l'article "${item ? item.title : ''}" ?`)) return;
+            const { error } = await supabaseClient.from('news').delete().eq('id', id);
+            if (error) showToast('Erreur : ' + error.message, 'error');
+            else {
+                fetchNews();
+                showToast('Article supprimé du site.', 'info');
             }
         }
 

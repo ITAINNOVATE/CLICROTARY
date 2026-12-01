@@ -89,7 +89,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         // Toutes les requêtes filtrent par platform_id (multi-tenant ITA-CORE)
         if (needsClubs)   fetches.push(supabaseClient.from('clubs').select('*').eq('platform_id', PLATFORM_ID).order('name'));
         if (needsActions) fetches.push(supabaseClient.from('actions').select('*, clubs(name)').eq('platform_id', PLATFORM_ID).eq('is_approved', true).order('year', { ascending: false }));
-        if (needsNews)    fetches.push(supabaseClient.from('news').select('*').eq('platform_id', PLATFORM_ID).order('created_at', { ascending: false }));
+        if (needsNews)    fetches.push(supabaseClient.from('news').select('*').eq('platform_id', PLATFORM_ID).neq('category', '__cms_page__').order('created_at', { ascending: false }));
     }
 
     // --- ACTUALITÉS OFFICIELLES & LOCALES ---
@@ -366,15 +366,15 @@ document.addEventListener('DOMContentLoaded', async () => {
         });
     }
     if (needsActions) { actionsData = results[idx++]?.data || []; }
-    if (needsNews)    { 
-        const fetchedNews = results[idx++]?.data || [];
-        const combined = [...fetchedNews];
-        defaultNews.forEach(dn => {
-            if (!combined.some(n => String(n.id) === String(dn.id))) {
-                combined.push(dn);
-            }
-        });
-        newsData = combined;
+    if (needsNews)    {
+        const newsRes = results[idx++];
+        if (newsRes && !newsRes.error && Array.isArray(newsRes.data)) {
+            // Utilise directement les actualités gérées en base (Admin),
+            // afin que les modifications et suppressions soient reflétées en direct.
+            newsData = newsRes.data;
+        } else {
+            newsData = defaultNews;
+        }
     }
 
 

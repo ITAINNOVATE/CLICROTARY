@@ -62,11 +62,11 @@
     </header>
 
     <!-- Page Header -->
-    <section class="section section-bg-blue"
+    <section class="section section-bg-blue" data-cms-bg="actualites.header_bg_image"
         style="padding: 3.5rem 0 2rem 0; background: linear-gradient(rgba(0, 93, 170, 0.85), rgba(0, 93, 170, 0.85)), url('assets/images/header_actualites.webp') center/cover no-repeat;">
         <div class="container" style="text-align: center;">
-            <h1 style="color: white; margin-bottom: 1rem;">Actualités & Événements</h1>
-            <p style="color: rgba(255,255,255,0.9); max-width: 800px; margin: 0 auto; font-size: 1.1rem;">
+            <h1 data-cms="actualites.header_title" style="color: white; margin-bottom: 1rem;">Actualités & Événements</h1>
+            <p data-cms="actualites.header_description" style="color: rgba(255,255,255,0.9); max-width: 800px; margin: 0 auto; font-size: 1.1rem;">
                 Les clubs Rotary du Bénin partagent ici leurs actualités, événements et moments forts. Cette rubrique
                 met en lumière la vie des clubs et l’impact de leurs actions au quotidien.
             </p>
@@ -100,14 +100,14 @@
             <!-- CTA -->
             <div
                 style="text-align: center; margin-top: var(--space-xl); background: var(--color-bg-light); padding: 2rem; border-radius: var(--radius-lg);">
-                <h3 style="margin-bottom: var(--space-sm);">Restez connectés !</h3>
-                <p style="margin-bottom: var(--space-md); color: var(--color-text-muted);">
+                <h3 data-cms="actualites.cta_title" style="margin-bottom: var(--space-sm);">Restez connectés !</h3>
+                <p data-cms="actualites.cta_text" style="margin-bottom: var(--space-md); color: var(--color-text-muted);">
                     Suivez-nous sur les réseaux sociaux pour ne rien manquer de l'actualité du Rotary au Bénin.
                 </p>
                 <div style="display: flex; gap: 1rem; justify-content: center;">
-                    <a href="#" class="btn btn-primary"><i class="fab fa-facebook"></i> Facebook</a>
-                    <a href="#" class="btn btn-accent"><i class="fab fa-instagram"></i> Instagram</a>
-                    <a href="#" class="btn btn-secondary"
+                    <a href="#" data-cms-social="facebook" target="_blank" rel="noopener noreferrer" class="btn btn-primary"><i class="fab fa-facebook"></i> Facebook</a>
+                    <a href="#" data-cms-social="instagram" target="_blank" rel="noopener noreferrer" class="btn btn-accent"><i class="fab fa-instagram"></i> Instagram</a>
+                    <a href="#" data-cms-social="linkedin" target="_blank" rel="noopener noreferrer" class="btn btn-secondary"
                         style="color: var(--color-rotary-blue); border-color: var(--color-rotary-blue);"><i
                             class="fab fa-linkedin"></i> LinkedIn</a>
                 </div>
@@ -149,6 +149,8 @@
     </footer>
 
     <script src="assets/js/supabase-config.js"></script>
+    <script src="assets/js/cms-defaults.js"></script>
+    <script src="assets/js/cms-loader.js"></script>
     <script src="assets/js/script.js"></script>
 </body>
 

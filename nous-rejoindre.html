@@ -45,8 +45,8 @@
         <section class="page-header section-bg-blue"
             style="padding: 3rem 0; min-height: 30vh; display: flex; align-items: center;">
             <div class="container" style="text-align: center;">
-                <h1 style="margin-bottom: 1rem; color: white;">Rejoindre le Rotary au Bénin</h1>
-                <p style="color: #fff; font-size: 1.2rem; max-width: 700px; margin: 0 auto; line-height: 1.6;">
+                <h1 data-cms="rejoindre.header_title" style="margin-bottom: 1rem; color: white;">Rejoindre le Rotary au Bénin</h1>
+                <p data-cms="rejoindre.header_subtitle" style="color: #fff; font-size: 1.2rem; max-width: 700px; margin: 0 auto; line-height: 1.6;">
                     Vous souhaitez rejoindre un club Rotary, Rotaract ou Interact, ou simplement en savoir plus ?<br>
                     Remplissez ce formulaire et nous vous recontacterons rapidement.
                 </p>
@@ -64,8 +64,8 @@
                         style="display: none; background: #d4edda; color: #155724; padding: 1.5rem; border-radius: var(--radius-md); margin-bottom: var(--space-md); border: 1px solid #c3e6cb; text-align: center;">
                         <i class="fas fa-check-circle"
                             style="font-size: 2rem; margin-bottom: 0.5rem; display: block;"></i>
-                        <h3 style="margin-bottom: 0.5rem; color: #155724;">Merci pour votre intérêt pour le Rotary.</h3>
-                        <p style="margin: 0;">Votre demande a bien été reçue. Un club proche de vous vous contactera
+                        <h3 data-cms="rejoindre.success_title" style="margin-bottom: 0.5rem; color: #155724;">Merci pour votre intérêt pour le Rotary.</h3>
+                        <p data-cms="rejoindre.success_text" style="margin: 0;">Votre demande a bien été reçue. Un club proche de vous vous contactera
                             prochainement.</p>
                     </div>
 
@@ -137,7 +137,7 @@
                         </div>
 
                         <div style="text-align: center; margin-top: var(--space-lg);">
-                            <button type="submit" class="btn btn-primary"
+                            <button type="submit" data-cms="rejoindre.submit_btn_text" class="btn btn-primary"
                                 style="font-size: 1.1rem; padding: 1rem 2.5rem;">
                                 <i class="fas fa-paper-plane" style="margin-right: 0.5rem;"></i>
                                 Envoyer ma demande
@@ -147,17 +147,17 @@
                         <p
                             style="text-align: center; margin-top: var(--space-md); color: var(--color-text-muted); font-size: 0.9rem;">
                             <i class="fas fa-lock" style="margin-right: 0.3rem;"></i>
-                            Vos informations sont traitées de manière confidentielle.
+                            <span data-cms="rejoindre.privacy_note">Vos informations sont traitées de manière confidentielle.</span>
                         </p>
                     </form>
                 </div>
 
                 <!-- Additional Info -->
                 <div style="margin-top: var(--space-lg); text-align: center;">
-                    <p style="color: var(--color-text-muted); margin-bottom: 1rem;">
+                    <p data-cms="rejoindre.bottom_text" style="color: var(--color-text-muted); margin-bottom: 1rem;">
                         Vous avez des questions ? Consultez notre page d'information sur le Rotary.
                     </p>
-                    <a href="rotary-international.html" class="btn btn-secondary">
+                    <a href="rotary-international.html" data-cms="rejoindre.bottom_btn_text" class="btn btn-secondary">
                         <i class="fas fa-info-circle" style="margin-right: 0.5rem;"></i>
                         En savoir plus sur le Rotary
                     </a>
@@ -193,6 +193,9 @@
         </div>
     </footer>
 
+    <script src="assets/js/supabase-config.js"></script>
+    <script src="assets/js/cms-defaults.js"></script>
+    <script src="assets/js/cms-loader.js"></script>
     <script src="assets/js/script.js"></script>
     <script>
         // Form handling

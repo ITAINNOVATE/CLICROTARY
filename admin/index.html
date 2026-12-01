@@ -3,115 +3,202 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Dashboard - CLIC Rotary Admin</title>
+    <title>Tableau de bord - CLIC Rotary Admin</title>
     <link rel="stylesheet" href="assets/css/admin.css">
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="../assets/js/cms-defaults.js"></script>
     <script src="assets/js/admin.js"></script>
 </head>
 <body>
-    <div class="sidebar">
-        <div class="sidebar-logo">
-            <i class="fas fa-gear"></i> CLIC Rotary
-        </div>
-        <ul class="nav-menu">
-            <li class="nav-item">
-                <a href="index.html" class="nav-link active">
-                    <i class="fas fa-home"></i> Tableau de bord
-                </a>
-            </li>
-            <li class="nav-item">
-                <a href="clubs.html" class="nav-link">
-                    <i class="fas fa-users"></i> Clubs
-                </a>
-            </li>
-            <li class="nav-item">
-                <a href="actions.html" class="nav-link">
-                    <i class="fas fa-hand-holding-heart"></i> Actions
-                </a>
-            </li>
-            <li class="nav-item">
-                <a href="news.html" class="nav-link">
-                    <i class="fas fa-newspaper"></i> Actualités
-                </a>
-            </li>
-        </ul>
-        <a onclick="logout()" class="logout-btn">
-            <i class="fas fa-sign-out-alt"></i> Déconnexion
-        </a>
-    </div>
+    <div class="sidebar"></div>
 
     <main class="main-content">
         <header class="header">
-            <h1>Tableau de bord</h1>
-            <div class="user-info">Administrateur</div>
+            <div>
+                <h1>Tableau de bord</h1>
+                <p class="header-subtitle">Pilotez l'ensemble des pages, dirigeants, clubs, actions et actualités du CLIC Rotary Bénin.</p>
+            </div>
+            <div class="header-actions">
+                <div class="user-info">
+                    <i class="fas fa-user-shield"></i>
+                    <span id="admin-user-email">Administrateur</span>
+                </div>
+            </div>
         </header>
 
+        <!-- Key Stats -->
         <div class="stats-grid">
             <div class="stat-card">
-                <h3>Total Clubs</h3>
-                <div class="value" id="count-clubs">...</div>
+                <div>
+                    <h3>Pages Gérées</h3>
+                    <div class="value" id="count-pages">8</div>
+                </div>
+                <div class="stat-icon"><i class="fas fa-file-alt"></i></div>
             </div>
             <div class="stat-card">
-                <h3>Actions Réalisées</h3>
-                <div class="value" id="count-actions">...</div>
+                <div>
+                    <h3>Leadership</h3>
+                    <div class="value" id="count-leaders">...</div>
+                </div>
+                <div class="stat-icon" style="background:#fef3c7; color:#b45309;"><i class="fas fa-user-tie"></i></div>
             </div>
             <div class="stat-card">
-                <h3>Articles Publiés</h3>
-                <div class="value" id="count-news">...</div>
+                <div>
+                    <h3>Total Clubs</h3>
+                    <div class="value" id="count-clubs">...</div>
+                </div>
+                <div class="stat-icon" style="background:#dcfce7; color:#15803d;"><i class="fas fa-users"></i></div>
+            </div>
+            <div class="stat-card">
+                <div>
+                    <h3>Actualités</h3>
+                    <div class="value" id="count-news">...</div>
+                </div>
+                <div class="stat-icon" style="background:#fce7f3; color:#be185d;"><i class="fas fa-newspaper"></i></div>
+            </div>
+            <div class="stat-card">
+                <div>
+                    <h3>Actions</h3>
+                    <div class="value" id="count-actions">...</div>
+                </div>
+                <div class="stat-icon" style="background:#e0f2fe; color:#0369a1;"><i class="fas fa-hand-holding-heart"></i></div>
             </div>
         </div>
 
+        <!-- Toutes les Pages de la Plateforme -->
         <div class="data-card">
-            <h2>Actions Récentes</h2>
-            <div id="recent-actions-list">Chargement...</div>
+            <div class="data-card-header">
+                <div>
+                    <h2><i class="fas fa-layer-group" style="color:var(--primary); margin-right:8px;"></i> Toutes les Pages de la Plateforme</h2>
+                    <p class="header-subtitle">Cliquez sur une page pour modifier ses textes, images, listes, coordonnées ou supprimer des éléments.</p>
+                </div>
+                <a href="pages.html" class="btn btn-primary"><i class="fas fa-edit"></i> Ouvrir l'éditeur complet</a>
+            </div>
+            <div class="pages-overview-grid" id="pages-overview-grid"></div>
+        </div>
+
+        <!-- Recent News & Actions -->
+        <div class="form-grid-2">
+            <div class="data-card">
+                <div class="data-card-header">
+                    <h2><i class="fas fa-newspaper" style="color:var(--secondary); margin-right:8px;"></i> Dernières Actualités</h2>
+                    <a href="news.html" class="btn btn-outline btn-sm">Gérer tout</a>
+                </div>
+                <div id="recent-news-list">Chargement...</div>
+            </div>
+
+            <div class="data-card">
+                <div class="data-card-header">
+                    <h2><i class="fas fa-hand-holding-heart" style="color:var(--primary); margin-right:8px;"></i> Actions Récentes</h2>
+                    <a href="actions.html" class="btn btn-outline btn-sm">Gérer tout</a>
+                </div>
+                <div id="recent-actions-list">Chargement...</div>
+            </div>
         </div>
     </main>
 
     <script>
+        function renderPagesGrid(cmsMap) {
+            const grid = document.getElementById('pages-overview-grid');
+            const cards = window.CLIC_CMS.PAGES_META.map(meta => {
+                const entry = cmsMap[meta.key];
+                const updatedBadge = entry && entry.updatedAt
+                    ? `<span class="badge badge-approved" style="font-size:0.68rem;">Personnalisée</span>`
+                    : `<span class="badge" style="font-size:0.68rem;">Contenu initial</span>`;
+
+                let extraBtn = '';
+                if (meta.key === 'le_clic') {
+                    extraBtn = `<a href="leadership.html" class="btn btn-outline btn-sm"><i class="fas fa-user-tie"></i> Leadership</a>`;
+                } else if (meta.key === 'clubs') {
+                    extraBtn = `<a href="clubs.html" class="btn btn-outline btn-sm"><i class="fas fa-users"></i> Annuaire</a>`;
+                } else if (meta.key === 'actions') {
+                    extraBtn = `<a href="actions.html" class="btn btn-outline btn-sm"><i class="fas fa-list"></i> Projets</a>`;
+                } else if (meta.key === 'actualites') {
+                    extraBtn = `<a href="news.html" class="btn btn-outline btn-sm"><i class="fas fa-newspaper"></i> Articles</a>`;
+                }
+
+                return `
+                    <div class="page-overview-card">
+                        <div>
+                            <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:0.5rem;">
+                                <h4><i class="fas ${meta.icon}"></i> ${meta.label}</h4>
+                                ${updatedBadge}
+                            </div>
+                            <p>${meta.desc}</p>
+                        </div>
+                        <div class="page-overview-actions">
+                            <a href="pages.html?page=${meta.key}" class="btn btn-primary btn-sm"><i class="fas fa-pen"></i> Modifier</a>
+                            ${extraBtn}
+                            <a href="../${meta.url}" target="_blank" class="btn btn-outline btn-sm" title="Ouvrir la page publique"><i class="fas fa-external-link-alt"></i></a>
+                        </div>
+                    </div>
+                `;
+            });
+            grid.innerHTML = cards.join('');
+        }
+
         async function fetchStats() {
-            // Fetch Counts
-            const { count: clubsCount } = await supabaseClient.from('clubs').select('*', { count: 'exact', head: true });
-            const { count: actionsCount } = await supabaseClient.from('actions').select('*', { count: 'exact', head: true });
-            const { count: newsCount } = await supabaseClient.from('news').select('*', { count: 'exact', head: true });
+            const [clubsRes, actionsRes, newsRes, cmsMap] = await Promise.all([
+                supabaseClient.from('clubs').select('*', { count: 'exact', head: true }).eq('platform_id', PLATFORM_ID),
+                supabaseClient.from('actions').select('id, title, status, is_approved, created_at', { count: 'exact' }).eq('platform_id', PLATFORM_ID).order('created_at', { ascending: false }).limit(5),
+                supabaseClient.from('news').select('id, title, category, date, created_at', { count: 'exact' }).eq('platform_id', PLATFORM_ID).neq('category', CMS_CATEGORY).order('created_at', { ascending: false }).limit(5),
+                window.CLIC_CMS.loadAllCmsPages(supabaseClient)
+            ]);
 
-            document.getElementById('count-clubs').textContent = clubsCount || 0;
-            document.getElementById('count-actions').textContent = actionsCount || 0;
-            document.getElementById('count-news').textContent = newsCount || 0;
+            const leClic = cmsMap.le_clic ? cmsMap.le_clic.data : window.CLIC_CMS.DEFAULTS.le_clic;
+            const totalLeaders = (leClic.governors?.length || 0) + (leClic.assistant_governors?.length || 0);
 
-            // Fetch Recent Actions
-            const { data: actions, error } = await supabase
-                .from('actions')
-                .select('title, status, created_at')
-                .order('created_at', { ascending: false })
-                .limit(5);
+            document.getElementById('count-pages').textContent = window.CLIC_CMS.PAGES_META.length;
+            document.getElementById('count-leaders').textContent = totalLeaders;
+            document.getElementById('count-clubs').textContent = clubsRes.count || 0;
+            document.getElementById('count-news').textContent = newsRes.count || 0;
+            document.getElementById('count-actions').textContent = actionsRes.count || 0;
 
-            if (actions) {
-                const list = document.getElementById('recent-actions-list');
-                if (actions.length === 0) {
-                    list.textContent = "Aucune action récente.";
-                } else {
-                    list.innerHTML = `
+            renderPagesGrid(cmsMap);
+
+            // Render recent news
+            const newsList = document.getElementById('recent-news-list');
+            if (!newsRes.data || newsRes.data.length === 0) {
+                newsList.innerHTML = '<p style="color:var(--text-muted); padding:1rem 0;">Aucune actualité publiée.</p>';
+            } else {
+                newsList.innerHTML = `
+                    <div class="table-responsive">
                         <table class="data-table">
-                            <thead>
-                                <tr>
-                                    <th>Action</th>
-                                    <th>Statut</th>
-                                    <th>Date</th>
-                                </tr>
-                            </thead>
+                            <thead><tr><th>Titre</th><th>Date</th></tr></thead>
                             <tbody>
-                                ${actions.map(a => `
+                                ${newsRes.data.map(n => `
                                     <tr>
-                                        <td>${a.title}</td>
-                                        <td>${a.status}</td>
-                                        <td>${new Date(a.created_at).toLocaleDateString()}</td>
+                                        <td><strong>${escapeHtml(n.title)}</strong><br><small style="color:var(--text-muted);">${escapeHtml(n.category || '')}</small></td>
+                                        <td style="white-space:nowrap;">${escapeHtml(n.date || '')}</td>
                                     </tr>
                                 `).join('')}
                             </tbody>
                         </table>
-                    `;
-                }
+                    </div>
+                `;
+            }
+
+            // Render recent actions
+            const actionsList = document.getElementById('recent-actions-list');
+            if (!actionsRes.data || actionsRes.data.length === 0) {
+                actionsList.innerHTML = '<p style="color:var(--text-muted); padding:1rem 0;">Aucune action enregistrée pour le moment.</p>';
+            } else {
+                actionsList.innerHTML = `
+                    <div class="table-responsive">
+                        <table class="data-table">
+                            <thead><tr><th>Action</th><th>Statut</th></tr></thead>
+                            <tbody>
+                                ${actionsRes.data.map(a => `
+                                    <tr>
+                                        <td><strong>${escapeHtml(a.title)}</strong></td>
+                                        <td><span class="badge ${a.is_approved ? 'badge-approved' : 'badge-pending'}">${escapeHtml(a.status || (a.is_approved ? 'Approuvée' : 'En attente'))}</span></td>
+                                    </tr>
+                                `).join('')}
+                            </tbody>
+                        </table>
+                    </div>
+                `;
             }
         }
 

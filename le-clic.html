@@ -42,25 +42,25 @@
 
     <main>
         <!-- Page Header -->
-        <section class="page-header section-bg-blue"
+        <section class="page-header section-bg-blue" data-cms-bg="le_clic.header_bg_image"
             style="padding: 3rem 0 2rem 0; position: relative; background: linear-gradient(rgba(0, 93, 170, 0.9), rgba(0, 93, 170, 0.9)), url('assets/images/header_le-clic.webp') center/cover no-repeat;">
             <div class="container"
                 style="display: flex; align-items: center; justify-content: center; gap: 3rem; flex-wrap: wrap; text-align: left; position: relative; z-index: 1;">
 
                 <!-- Image (Left) -->
                 <div style="flex: 0 0 auto;">
-                    <img src="assets/images/benin_rotary_map.webp" alt="Carte Rotary Bénin"
+                    <img data-cms-src="le_clic.header_map_image" src="assets/images/benin_rotary_map.webp" alt="Carte Rotary Bénin"
                         style="height: 180px; width: auto; display: block;">
                 </div>
 
                 <!-- Text (Right) -->
                 <div style="flex: 1; min-width: 300px;">
-                    <h1 style="margin-bottom: 0.5rem; color: white;">Le CLIC</h1>
-                    <p
+                    <h1 data-cms="le_clic.header_title" style="margin-bottom: 0.5rem; color: white;">Le CLIC</h1>
+                    <p data-cms="le_clic.header_subtitle"
                         style="color: #fff; font-size: 1.5rem; font-weight: 700; line-height: 1.3; margin-bottom: 0.5rem;">
                         Comité de Liaison Inter Clubs du Rotary au Bénin
                     </p>
-                    <p
+                    <p data-cms="le_clic.header_tagline"
                         style="color: var(--color-rotary-gold); font-size: 1.1rem; font-weight: 500; letter-spacing: 0.5px; margin-bottom: 1.5rem;">
                         Coordination – Coopération – Impact des clubs Rotary au Bénin
                     </p>
@@ -94,8 +94,8 @@
             style="padding-top: 2rem; padding-bottom: 2rem;">
             <div class="container">
                 <div style="max-width: 800px; margin: 0 auto;">
-                    <h2>Qui sommes-nous ?</h2>
-                    <p>Le Comité de Liaison Inter Clubs (CLIC) Rotary Bénin est un cadre national de concertation qui
+                    <h2 data-cms="le_clic.about_title">Qui sommes-nous ?</h2>
+                    <p data-cms="le_clic.about_text">Le Comité de Liaison Inter Clubs (CLIC) Rotary Bénin est un cadre national de concertation qui
                         réunit les clubs Rotary du Bénin. Il a pour vocation de renforcer la coopération interclubs,
                         d’harmoniser les initiatives communes et de porter des actions à fort impact au service des
                         communautés, conformément aux valeurs du Rotary International.</p>
@@ -111,18 +111,18 @@
                     <div style="text-align: center;">
                         <div
                             style="border-radius: var(--radius-lg); overflow: hidden; box-shadow: var(--shadow-md); margin-bottom: 1rem;">
-                            <img src="assets/images/princia.webp" alt="Bignon Princia HOUNKANRIN"
+                            <img data-cms-src="le_clic.president_photo" src="assets/images/princia.webp" alt="Bignon Princia HOUNKANRIN"
                                 style="width: 100%; height: 350px; object-fit: cover; object-position: center;">
                         </div>
-                        <h3 style="margin-bottom: 0.2rem; font-size: 1.2rem;">Bignon Princia HOUNKANRIN</h3>
-                        <p style="color: var(--color-text-muted); font-size: 0.9rem;">Présidente du CLIC<br>Rotary Bénin
+                        <h3 data-cms="le_clic.president_name" style="margin-bottom: 0.2rem; font-size: 1.2rem;">Bignon Princia HOUNKANRIN</h3>
+                        <p data-cms="le_clic.president_role" style="color: var(--color-text-muted); font-size: 0.9rem;">Présidente du CLIC<br>Rotary Bénin
                         </p>
                     </div>
 
                     <!-- Text Col -->
                     <div>
-                        <h2 style="margin-bottom: 1.5rem; color: var(--color-rotary-blue);">Le Mot de la Présidente</h2>
-                        <div style="font-size: 1.05rem; line-height: 1.8; color: var(--color-text-main);">
+                        <h2 data-cms="le_clic.president_section_title" style="margin-bottom: 1.5rem; color: var(--color-rotary-blue);">Le Mot de la Présidente</h2>
+                        <div data-cms-html="le_clic.president_message_html" style="font-size: 1.05rem; line-height: 1.8; color: var(--color-text-main);">
                             <p style="margin-bottom: 1rem;"><strong>Chers Rotariens, chers partenaires, chers
                                     visiteurs,</strong></p>
 
@@ -169,14 +169,14 @@
             <div class="container">
                 <div class="stats-grid" style="text-align: left;">
                     <div class="stat-card" style="text-align: left;">
-                        <h3><i class="fas fa-bullseye" style="color: var(--color-rotary-blue);"></i> Mission</h3>
-                        <p>Fédérer les clubs Rotary du Bénin autour d’actions concertées, renforcer la synergie
+                        <h3><i class="fas fa-bullseye" style="color: var(--color-rotary-blue);"></i> <span data-cms="le_clic.mission_title">Mission</span></h3>
+                        <p data-cms="le_clic.mission_text">Fédérer les clubs Rotary du Bénin autour d’actions concertées, renforcer la synergie
                             interclubs et contribuer efficacement au développement social, sanitaire et économique des
                             communautés.</p>
                     </div>
                     <div class="stat-card" style="text-align: left;">
-                        <h3><i class="fas fa-eye" style="color: var(--color-rotary-blue);"></i> Vision</h3>
-                        <p>Être un cadre de référence national pour la coordination des actions Rotary au Bénin, reconnu
+                        <h3><i class="fas fa-eye" style="color: var(--color-rotary-blue);"></i> <span data-cms="le_clic.vision_title">Vision</span></h3>
+                        <p data-cms="le_clic.vision_text">Être un cadre de référence national pour la coordination des actions Rotary au Bénin, reconnu
                             pour son leadership collaboratif, son impact durable et son alignement avec les orientations
                             du Rotary International.</p>
                     </div>
@@ -187,13 +187,13 @@
         <!-- Le Leadership National du Bénin -->
         <section class="section bg-african-pattern" id="leadership-national">
             <div class="container">
-                <h2 style="text-align: center; margin-bottom: var(--space-lg);">Le Leadership National du Bénin</h2>
+                <h2 data-cms="le_clic.leadership_title" style="text-align: center; margin-bottom: var(--space-lg);">Le Leadership National du Bénin</h2>
 
                 <!-- Les Gouverneurs -->
                 <div class="leader-section-title">
-                    <h3>Les Gouverneurs</h3>
+                    <h3 data-cms="le_clic.governors_title">Les Gouverneurs</h3>
                 </div>
-                <div class="leader-grid">
+                <div class="leader-grid" data-cms-list="le_clic.governors">
                     <!-- Gouverneur en exercice -->
                     <div class="leader-card">
                         <div class="leader-photo-container">
@@ -278,9 +278,9 @@
 
                 <!-- Assistants Gouverneurs -->
                 <div class="leader-section-title">
-                    <h3>Assistants Gouverneurs (AG)</h3>
+                    <h3 data-cms="le_clic.ag_title">Assistants Gouverneurs (AG)</h3>
                 </div>
-                <div class="leader-grid">
+                <div class="leader-grid" data-cms-list="le_clic.assistant_governors">
                     <div class="leader-card">
                         <div class="leader-photo-container">
                             <img src="assets/images/leadership/POLYCARPE_AGONGLO.webp" alt="AG Polycarpe AGONGLO">
@@ -351,17 +351,17 @@
         <!-- Organisation -->
         <section class="section bg-african-pattern">
             <div class="container">
-                <h2>Organisation</h2>
-                <p style="margin-bottom: var(--space-lg);">L'Association CLIC Rotary Bénin est administrée par les
+                <h2 data-cms="le_clic.org_title">Organisation</h2>
+                <p data-cms="le_clic.org_intro" style="margin-bottom: var(--space-lg);">L'Association CLIC Rotary Bénin est administrée par les
                     organes suivants :</p>
 
                 <!-- Main Governing Bodies -->
                 <div style="margin-bottom: var(--space-lg);">
                     <h3
                         style="color: var(--color-rotary-blue); margin-bottom: var(--space-md); border-left: 4px solid var(--color-rotary-gold); padding-left: 1rem;">
-                        <i class="fas fa-sitemap"></i> Organes d'Administration
+                        <i class="fas fa-sitemap"></i> <span data-cms="le_clic.organs_title">Organes d'Administration</span>
                     </h3>
-                    <div class="causes-grid" style="grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));">
+                    <div class="causes-grid" data-cms-list="le_clic.organs" style="grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));">
                         <div class="stat-card" style="text-align: center;">
                             <i class="fas fa-users fa-2x"
                                 style="color: var(--color-rotary-blue); margin-bottom: 0.5rem;"></i>
@@ -394,9 +394,9 @@
                 <div id="bureau-executif" style="margin-bottom: var(--space-lg);">
                     <h3
                         style="color: var(--color-rotary-blue); margin-bottom: var(--space-md); border-left: 4px solid var(--color-rotary-gold); padding-left: 1rem;">
-                        <i class="fas fa-user-friends"></i> Bureau Exécutif
+                        <i class="fas fa-user-friends"></i> <span data-cms="le_clic.bureau_title">Bureau Exécutif</span>
                     </h3>
-                    <div class="stats-grid">
+                    <div class="stats-grid" data-cms-list="le_clic.executive_bureau">
                         <div class="stat-card">
                             <i class="fas fa-sync-alt"
                                 style="color: var(--color-rotary-gold); font-size: 1.5rem; margin-bottom: 0.5rem;"></i>
@@ -423,8 +423,8 @@
                     style="background: white; padding: var(--space-md); border-radius: var(--radius-md); box-shadow: var(--shadow-sm); text-align: center;">
                     <i class="fas fa-balance-scale fa-2x"
                         style="color: var(--color-rotary-blue); margin-bottom: 0.5rem;"></i>
-                    <h4 style="margin-bottom: 0.5rem;">Commissaire aux Comptes</h4>
-                    <p style="color: var(--color-text-muted); font-size: 0.9rem;">Nommé ponctuellement par l'Assemblée
+                    <h4 data-cms="le_clic.audit_title" style="margin-bottom: 0.5rem;">Commissaire aux Comptes</h4>
+                    <p data-cms="le_clic.audit_text" style="color: var(--color-text-muted); font-size: 0.9rem;">Nommé ponctuellement par l'Assemblée
                         Générale</p>
                 </div>
             </div>
@@ -435,8 +435,8 @@
             <div class="container">
                 <div class="footer-grid"> <!-- Reusing grid layout -->
                     <div>
-                        <h3>Fonctionnement</h3>
-                        <ul>
+                        <h3 data-cms="le_clic.functioning_title">Fonctionnement</h3>
+                        <ul data-cms-list="le_clic.functioning_items">
                             <li><i class="fas fa-calendar-alt"
                                     style="color: var(--color-rotary-gold); margin-right: 10px;"></i> <strong>Réunions
                                     mensuelles :</strong> Tous les premiers mercredis de chaque mois</li>
@@ -455,19 +455,19 @@
                         </ul>
                     </div>
                     <div>
-                        <h3>Lien avec le Rotary International</h3>
-                        <p>Le CLIC Rotary Bénin agit dans le respect des principes, valeurs et orientations du Rotary
+                        <h3 data-cms="le_clic.ri_link_title">Lien avec le Rotary International</h3>
+                        <p data-cms="le_clic.ri_link_text">Le CLIC Rotary Bénin agit dans le respect des principes, valeurs et orientations du Rotary
                             International, dont il relaie les priorités au niveau national, en collaboration avec les
                             clubs et le district.</p>
                         <div
                             style="margin-top: 1rem; padding: 1rem; background: rgba(0, 83, 155, 0.05); border-radius: var(--radius-sm); border-left: 4px solid var(--color-rotary-blue);">
                             <p style="margin: 0;"><i class="fas fa-globe"
                                     style="color: var(--color-rotary-blue); margin-right: 8px;"></i>
-                                <strong>District 9103</strong> : Bénin, Togo et Niger
+                                <strong data-cms="le_clic.district_label">District 9103</strong> : <span data-cms="le_clic.district_text">Bénin, Togo et Niger</span>
                             </p>
                         </div>
                         <div style="margin-top: 1rem; text-align: center;">
-                            <a href="https://rotary9103.org/" target="_blank" rel="noopener noreferrer"
+                            <a data-cms="le_clic.district_btn" href="https://rotary9103.org/" target="_blank" rel="noopener noreferrer"
                                 class="btn btn-primary">
                                 <i class="fas fa-external-link-alt"></i> Visiter le site du District 9103
                             </a>
@@ -505,6 +505,9 @@
         </div>
     </footer>
 
+    <script src="assets/js/supabase-config.js"></script>
+    <script src="assets/js/cms-defaults.js"></script>
+    <script src="assets/js/cms-loader.js"></script>
     <script src="assets/js/script.js"></script>
 </body>
 

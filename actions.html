@@ -43,11 +43,11 @@
     </header>
 
     <!-- Page Header -->
-    <section class="section section-bg-blue"
+    <section class="section section-bg-blue" data-cms-bg="actions.header_bg_image"
         style="padding: 3.5rem 0 2rem 0; background: linear-gradient(rgba(0, 93, 170, 0.85), rgba(0, 93, 170, 0.85)), url('assets/images/header_actions.webp') center/cover no-repeat;">
         <div class="container" style="text-align: center;">
-            <h1 style="color: white; margin-bottom: 1rem;">Actions & Projets</h1>
-            <p style="color: rgba(255,255,255,0.9); max-width: 800px; margin: 0 auto; font-size: 1.1rem;">
+            <h1 data-cms="actions.header_title" style="color: white; margin-bottom: 1rem;">Actions & Projets</h1>
+            <p data-cms="actions.header_description" style="color: rgba(255,255,255,0.9); max-width: 800px; margin: 0 auto; font-size: 1.1rem;">
                 Au Bénin, les clubs Rotary, Rotaract et Interact agissent chaque jour pour répondre aux besoins des
                 communautés. Par des actions concrètes et durables, ils transforment l’engagement en impact au service
                 du développement local.
@@ -104,10 +104,10 @@
 
             <!-- CTA Propose Action -->
             <div style="text-align: center; margin-top: var(--space-xl);">
-                <h3 style="margin-bottom: var(--space-sm);">Votre club mène une action ?</h3>
-                <p style="margin-bottom: var(--space-md); color: var(--color-text-muted);">Partagez vos projets pour
+                <h3 data-cms="actions.cta_title" style="margin-bottom: var(--space-sm);">Votre club mène une action ?</h3>
+                <p data-cms="actions.cta_text" style="margin-bottom: var(--space-md); color: var(--color-text-muted);">Partagez vos projets pour
                     valoriser l'impact du Rotary au Bénin.</p>
-                <a href="proposer-action.html" class="btn btn-primary">Proposer une action</a>
+                <a href="proposer-action.html" data-cms="actions.cta_btn_text" class="btn btn-primary">Proposer une action</a>
             </div>
 
         </div>
@@ -146,6 +146,8 @@
     </footer>
 
     <script src="assets/js/supabase-config.js"></script>
+    <script src="assets/js/cms-defaults.js"></script>
+    <script src="assets/js/cms-loader.js"></script>
     <script src="assets/js/script.js"></script>
 </body>
 

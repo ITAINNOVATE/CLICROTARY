@@ -51,24 +51,24 @@
             style="padding: 3rem 0 4.5rem 0; min-height: 50vh; display: flex; align-items: center; position: relative; background: var(--color-rotary-blue); overflow: hidden;">
 
             <!-- Dynamic Background -->
-            <div
+            <div data-cms-bg="accueil.hero_image"
                 style="position: absolute; top: 0; right: 0; width: 65%; height: 100%; background: linear-gradient(to right, var(--color-rotary-blue) 20%, rgba(0, 93, 170, 0.3) 60%, rgba(0, 93, 170, 0) 100%), url('assets/images/header_accueil.webp') center/cover no-repeat; z-index: 0;">
             </div>
 
             <div class="container" style="position: relative; z-index: 2; color: white;">
                 <div style="max-width: 650px; text-align: left;">
 
-                    <h1
+                    <h1 data-cms="accueil.hero_title"
                         style="margin-bottom: 0.5rem; color: white; line-height: 1; font-weight: 900; font-size: clamp(2.5rem, 5vw, 4rem); letter-spacing: -1.5px; text-shadow: 0 10px 30px rgba(0,0,0,0.3);">
                         CLIC Rotary Bénin
                     </h1>
 
-                    <p
+                    <p data-cms="accueil.hero_subtitle"
                         style="font-size: 1.15rem; text-transform: uppercase; letter-spacing: 2.5px; font-weight: 700; color: var(--color-rotary-gold); margin-bottom: 1.5rem;">
                         Comité de Liaison Inter Clubs du Rotary au Bénin
                     </p>
 
-                    <p
+                    <p data-cms="accueil.hero_description"
                         style="font-size: 1.2rem; margin-bottom: 2.5rem; line-height: 1.6; color: rgba(255,255,255,0.95); font-weight: 400; max-width: 550px;">
                         Unir les clubs Rotary, Rotaract et Interact du Bénin pour amplifier notre impact au service des
                         communautés locales.
@@ -76,10 +76,10 @@
 
                     <div class="hero-actions"
                         style="display: flex; gap: 1.5rem; flex-wrap: wrap; justify-content: flex-start;">
-                        <a href="le-clic.html" class="btn btn-primary"
+                        <a href="le-clic.html" data-cms="accueil.hero_btn1_text" class="btn btn-primary"
                             style="padding: 1rem 2.2rem; font-weight: 700; text-transform: uppercase; font-size: 0.9rem; letter-spacing: 1px; box-shadow: 0 10px 25px rgba(0,0,0,0.2);">Découvrir
                             le CLIC</a>
-                        <a href="clubs.html" class="btn btn-secondary"
+                        <a href="clubs.html" data-cms="accueil.hero_btn2_text" class="btn btn-secondary"
                             style="padding: 1rem 2.2rem; border: 2px solid white; color: white; font-weight: 700; text-transform: uppercase; font-size: 0.9rem; letter-spacing: 1px;">Voir
                             les clubs</a>
                     </div>
@@ -91,8 +91,8 @@
         <section class="section bg-african-pattern" style="padding-top: 1.5rem;">
             <div class="container">
                 <div style="max-width: 800px; margin: 0 auto; text-align: center;">
-                    <h2>Qui sommes-nous ?</h2>
-                    <p style="font-size: 1.1rem; color: var(--color-text-muted);">
+                    <h2 data-cms="accueil.about_title">Qui sommes-nous ?</h2>
+                    <p data-cms="accueil.about_text" style="font-size: 1.1rem; color: var(--color-text-muted);">
                         Le Comité de Liaison Inter Clubs (CLIC) Rotary Bénin est un cadre de concertation et de
                         collaboration entre les Rotary clubs du Bénin. <br>
                         Il œuvre pour le renforcement de la synergie interclubs, la coordination des actions communes et
@@ -109,8 +109,8 @@
                     <div class="president-teaser-content">
                         <!-- Content -->
                         <div style="padding: var(--space-md); flex: 2;">
-                            <h2 style="margin-bottom: 1rem;">Mot de la Présidente</h2>
-                            <blockquote
+                            <h2 data-cms="accueil.president_title" style="margin-bottom: 1rem;">Mot de la Présidente</h2>
+                            <blockquote data-cms="accueil.president_quote"
                                 style="font-size: 1.1rem; font-style: italic; color: var(--color-text-main); margin-bottom: 1.5rem; border-left: 4px solid var(--color-rotary-gold); padding-left: 1rem;">
                                 "Chers Rotariens, chers partenaires, chers visiteurs,<br><br>
                                 Je vous souhaite à toutes et à tous une excellente année rotarienne 2026-2027, pleine de succès et d'impact !<br><br>
@@ -120,16 +120,16 @@
                                 Le CLIC est né d’une conviction forte : l’union de nos clubs est une force..."
                             </blockquote>
                             <div style="margin-bottom: 1.5rem;">
-                                <strong>Bignon Princia HOUNKANRIN</strong><br>
-                                <span style="color: var(--color-text-muted);">Présidente du CLIC – Rotary Bénin</span>
+                                <strong data-cms="accueil.president_name">Bignon Princia HOUNKANRIN</strong><br>
+                                <span data-cms="accueil.president_role" style="color: var(--color-text-muted);">Présidente du CLIC – Rotary Bénin</span>
                             </div>
-                            <a href="le-clic.html#mot-president" class="btn btn-primary" style="font-size: 0.9rem;">Lire
+                            <a href="le-clic.html#mot-president" data-cms="accueil.president_btn_text" class="btn btn-primary" style="font-size: 0.9rem;">Lire
                                 le mot de la Présidente</a>
                         </div>
                         <!-- Photo -->
                         <div class="president-teaser-image"
                             style="flex: 1; max-width: 320px; min-width: 280px; box-shadow: 0 10px 25px rgba(0,0,0,0.15); border-radius: 12px; overflow: hidden; margin: 0 auto;">
-                            <img src="assets/images/princia.webp" alt="Bignon Princia HOUNKANRIN"
+                            <img data-cms-src="accueil.president_photo" src="assets/images/princia.webp" alt="Bignon Princia HOUNKANRIN"
                                 style="width: 100%; height: 100%; min-height: 350px; object-fit: cover; object-position: center; display: block;">
                         </div>
                     </div>
@@ -140,7 +140,7 @@
         <!-- Stats -->
         <section class="section bg-african-pattern">
             <div class="container">
-                <div class="stats-grid">
+                <div class="stats-grid" data-cms-list="accueil.stats">
                     <div class="stat-card">
                         <span class="stat-number count-up" data-target="50">+ 0</span>
                         <span class="stat-label">Clubs</span>
@@ -164,8 +164,8 @@
         <!-- Causes -->
         <section class="section bg-african-pattern">
             <div class="container">
-                <h2 style="text-align: center; margin-bottom: var(--space-lg);">Nos causes</h2>
-                <div class="causes-grid">
+                <h2 data-cms="accueil.causes_title" style="text-align: center; margin-bottom: var(--space-lg);">Nos causes</h2>
+                <div class="causes-grid" data-cms-list="accueil.causes">
                     <div class="cause-card">
                         <div class="cause-img-container">
                             <img src="assets/images/causes/peace.webp" alt="Promotion de la Paix" loading="lazy">
@@ -272,12 +272,12 @@
         <!-- Rotary International Highlight -->
         <section class="section section-bg-blue">
             <div class="container" style="text-align: center;">
-                <h2>Le Rotary International</h2>
-                <p style="max-width: 700px; margin: 0 auto; margin-bottom: var(--space-md);">
+                <h2 data-cms="accueil.ri_title">Le Rotary International</h2>
+                <p data-cms="accueil.ri_text" style="max-width: 700px; margin: 0 auto; margin-bottom: var(--space-md);">
                     Le Rotary International est un réseau mondial de leaders engagés dans le service à autrui, la
                     promotion de la paix et le développement durable des communautés.
                 </p>
-                <a href="rotary-international.html" class="btn btn-primary">En savoir plus sur le Rotary</a>
+                <a href="rotary-international.html" data-cms="accueil.ri_btn_text" class="btn btn-primary">En savoir plus sur le Rotary</a>
             </div>
         </section>
 
@@ -285,8 +285,8 @@
         <section class="section bg-african-pattern" id="news-slider-section">
             <div class="container">
                 <div class="section-header" style="text-align: center; margin-bottom: 2rem;">
-                    <h2>Notre Actualité</h2>
-                    <p>Découvrez l'actualité des Clubs du Bénin</p>
+                    <h2 data-cms="accueil.news_title">Notre Actualité</h2>
+                    <p data-cms="accueil.news_subtitle">Découvrez l'actualité des Clubs du Bénin</p>
                 </div>
                 
                 <style>
@@ -321,7 +321,7 @@
                 </div>
                 
                 <div style="text-align: center; margin-top: 2rem;">
-                    <a href="actualites.html" class="btn btn-primary">Lire l'actualité</a>
+                    <a href="actualites.html" data-cms="accueil.news_btn_text" class="btn btn-primary">Lire l'actualité</a>
                 </div>
             </div>
         </section>
@@ -329,11 +329,11 @@
         <!-- CTA Finding Club -->
         <section class="section bg-african-pattern">
             <div class="container" style="text-align: center;">
-                <h2>Envie de rejoindre un club Rotary ?</h2>
-                <p style="margin-bottom: var(--space-md); color: var(--color-text-muted);">
+                <h2 data-cms="accueil.cta_title">Envie de rejoindre un club Rotary ?</h2>
+                <p data-cms="accueil.cta_text" style="margin-bottom: var(--space-md); color: var(--color-text-muted);">
                     Découvrez les clubs Rotary près de chez vous et engagez-vous au service de votre communauté.
                 </p>
-                <a href="clubs.html" class="btn btn-accent">Trouver un club</a>
+                <a href="clubs.html" data-cms="accueil.cta_btn_text" class="btn btn-accent">Trouver un club</a>
             </div>
         </section>
 
@@ -373,6 +373,8 @@
     </footer>
 
     <script src="assets/js/supabase-config.js"></script>
+    <script src="assets/js/cms-defaults.js"></script>
+    <script src="assets/js/cms-loader.js"></script>
     <script src="assets/js/products.js"></script>
     <script src="assets/js/script.js"></script>
 </body>
