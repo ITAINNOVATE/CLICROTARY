@@ -6,28 +6,97 @@ const CMS_CATEGORY = '__cms_page__';
 
 const supabaseClient = window.supabase.createClient(supabaseUrl, supabaseKey);
 
-// Auth Check (Except on login page)
-if (!window.location.pathname.endsWith('login.html')) {
-    supabaseClient.auth.getSession().then(({ data: { session } }) => {
-        if (!session) {
-            window.location.href = 'login.html';
-        } else {
-            const userBadge = document.getElementById('admin-user-email');
-            if (userBadge && session.user && session.user.email) {
-                userBadge.textContent = session.user.email;
+const _isLoginPage = window.location.pathname.endsWith('login.html');
+
+// Verify authenticated user has admin/super_admin role in public.profiles
+async function verifyAdminRole(userId) {
+    if (!userId) return false;
+    try {
+        const { data, error } = await supabaseClient
+            .from('profiles')
+            .select('role')
+            .eq('id', userId)
+            .maybeSingle();
+        if (error || !data) return false;
+        return data.role === 'admin' || data.role === 'super_admin';
+    } catch (_) {
+        return false;
+    }
+}
+
+// Strict Auth + Role Guard on all protected admin pages
+let _resolveAuthReady;
+window.adminAuthReady = new Promise((resolve) => {
+    _resolveAuthReady = resolve;
+});
+
+if (!_isLoginPage) {
+    // Prevent flash of admin UI before session & role are verified
+    document.documentElement.style.visibility = 'hidden';
+
+    (async () => {
+        try {
+            const { data: { session } } = await supabaseClient.auth.getSession();
+            if (!session || !session.user) {
+                window.location.replace('login.html');
+                return;
             }
+            const isAdmin = await verifyAdminRole(session.user.id);
+            if (!isAdmin) {
+                await supabaseClient.auth.signOut();
+                window.location.replace('login.html?denied=1');
+                return;
+            }
+
+            document.documentElement.style.visibility = 'visible';
+            _resolveAuthReady(session);
+
+            const updateBadge = () => {
+                const userBadge = document.getElementById('admin-user-email');
+                if (userBadge && session.user && session.user.email) {
+                    userBadge.textContent = session.user.email;
+                }
+            };
+            if (document.readyState === 'loading') {
+                document.addEventListener('DOMContentLoaded', updateBadge);
+            } else {
+                updateBadge();
+            }
+        } catch (_) {
+            window.location.replace('login.html');
+        }
+    })();
+
+    // Redirect immediately if signed out in another tab
+    supabaseClient.auth.onAuthStateChange((event) => {
+        if (event === 'SIGNED_OUT') {
+            window.location.replace('login.html');
         }
     });
+} else {
+    _resolveAuthReady(null);
 }
 
 // Common Functions
 async function logout() {
     await supabaseClient.auth.signOut();
-    window.location.href = 'login.html';
+    window.location.replace('login.html');
+}
+
+function escapeHtml(str) {
+    return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
 }
 
 function showToast(message, type = 'success') {
-    if (type === 'success' || type === 'info') {
+    const allowedTypes = ['success', 'error', 'info', 'warning'];
+    const safeType = allowedTypes.includes(type) ? type : 'info';
+
+    if (safeType === 'success' || safeType === 'info') {
         try { localStorage.setItem('clic_cms_bust', String(Date.now())); } catch (_) {}
     }
     let toast = document.getElementById('admin-toast');
@@ -37,28 +106,39 @@ function showToast(message, type = 'success') {
         toast.className = 'admin-toast';
         document.body.appendChild(toast);
     }
-    const icon = type === 'error' ? 'fa-exclamation-circle' : (type === 'info' ? 'fa-info-circle' : 'fa-check-circle');
-    toast.className = `admin-toast ${type}`;
-    toast.innerHTML = `<i class="fas ${icon}"></i> <span>${message}</span>`;
+    const icon = safeType === 'error'
+        ? 'fa-exclamation-circle'
+        : (safeType === 'info' ? 'fa-info-circle' : 'fa-check-circle');
+    toast.className = `admin-toast ${safeType}`;
+    toast.innerHTML = `<i class="fas ${icon}"></i> <span>${escapeHtml(message)}</span>`;
     clearTimeout(window._toastTimer);
     requestAnimationFrame(() => toast.classList.add('show'));
     window._toastTimer = setTimeout(() => toast.classList.remove('show'), 3500);
 }
 
 function resolvePreviewSrc(path) {
-    if (!path) return '../assets/images/logo.webp';
-    if (path.startsWith('http://') || path.startsWith('https://') || path.startsWith('data:') || path.startsWith('../')) {
-        return path;
-    }
-    return '../' + path.replace(/^\//, '');
-}
+    const fallback = '../assets/images/logo.webp';
+    if (!path || typeof path !== 'string') return fallback;
+    const raw = path.trim();
+    if (!raw) return fallback;
 
-function escapeHtml(str) {
-    return String(str ?? '')
-        .replace(/&/g, '&amp;')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;')
-        .replace(/"/g, '&quot;');
+    // Allow only safe image data URIs (block SVG/HTML data URIs)
+    if (/^data:image\/(png|jpeg|jpg|webp|gif);base64,/i.test(raw)) {
+        return raw;
+    }
+    // Allow HTTPS URLs
+    if (/^https:\/\//i.test(raw)) {
+        return raw;
+    }
+    // Block any other scheme (javascript:, vbscript:, data:, file:, etc.)
+    if (/^[a-z][a-z0-9+.-]*:/i.test(raw) || raw.startsWith('//')) {
+        return fallback;
+    }
+    // Relative asset path
+    if (raw.startsWith('../assets/')) {
+        return raw;
+    }
+    return '../' + raw.replace(/^\/+/, '');
 }
 
 // Render unified sidebar on all admin pages (except login.html)
@@ -112,10 +192,10 @@ function renderAdminSidebar() {
         </ul>
 
         <div class="sidebar-footer">
-            <a href="../index.html" target="_blank" class="site-preview-btn">
+            <a href="../index.html" target="_blank" rel="noopener noreferrer" class="site-preview-btn">
                 <i class="fas fa-external-link-alt"></i> Voir le site public
             </a>
-            <a onclick="logout()" class="logout-btn">
+            <a onclick="logout()" class="logout-btn" role="button" tabindex="0">
                 <i class="fas fa-sign-out-alt"></i> Déconnexion
             </a>
         </div>

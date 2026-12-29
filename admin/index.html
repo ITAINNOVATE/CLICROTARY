@@ -130,7 +130,7 @@
                         <div class="page-overview-actions">
                             <a href="pages.html?page=${meta.key}" class="btn btn-primary btn-sm"><i class="fas fa-pen"></i> Modifier</a>
                             ${extraBtn}
-                            <a href="../${meta.url}" target="_blank" class="btn btn-outline btn-sm" title="Ouvrir la page publique"><i class="fas fa-external-link-alt"></i></a>
+                            <a href="../${meta.url}" target="_blank" rel="noopener noreferrer" class="btn btn-outline btn-sm" title="Ouvrir la page publique"><i class="fas fa-external-link-alt"></i></a>
                         </div>
                     </div>
                 `;
@@ -202,7 +202,10 @@
             }
         }
 
-        document.addEventListener('DOMContentLoaded', fetchStats);
+        document.addEventListener('DOMContentLoaded', async () => {
+            await window.adminAuthReady;
+            fetchStats();
+        });
     </script>
 </body>
 </html>

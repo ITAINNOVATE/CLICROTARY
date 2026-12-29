@@ -1,0 +1,11 @@
+# Fichiers internes et sensibles à ne jamais déployer sur Vercel
+*.sql
+admin/supabase-rls-clic-admin.sql
+*.docx
+*.md
+*.code-workspace
+*.log
+.gemini
+.vscode
+temp
+tmp

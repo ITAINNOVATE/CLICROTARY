@@ -23,7 +23,7 @@
             </div>
             <div class="header-actions">
                 <a href="pages.html?page=actualites" class="btn btn-outline"><i class="fas fa-file-alt"></i> Textes de la page</a>
-                <a href="../actualites.html" target="_blank" class="btn btn-outline"><i class="fas fa-external-link-alt"></i> Voir</a>
+                <a href="../actualites.html" target="_blank" rel="noopener noreferrer" class="btn btn-outline"><i class="fas fa-external-link-alt"></i> Voir</a>
                 <button class="btn btn-primary" onclick="openModal()"><i class="fas fa-plus"></i> Nouvel Article</button>
             </div>
         </header>
@@ -191,9 +191,9 @@
                     <td><span class="badge">${escapeHtml(item.category || 'Actualité')}</span></td>
                     <td style="white-space:nowrap;">${escapeHtml(item.date || '-')}</td>
                     <td style="white-space:nowrap;">
-                        <a href="../actualite-detail.html?id=${item.id}" target="_blank" class="btn btn-outline btn-sm" title="Voir"><i class="fas fa-eye"></i></a>
-                        <button class="btn btn-secondary btn-sm" onclick="editNews(${item.id})" title="Modifier"><i class="fas fa-pen"></i> Éditer</button>
-                        <button class="btn btn-danger btn-sm" onclick="deleteNews(${item.id})" title="Supprimer"><i class="fas fa-trash"></i></button>
+                        <a href="../actualite-detail.html?id=${parseInt(item.id, 10)}" target="_blank" rel="noopener noreferrer" class="btn btn-outline btn-sm" title="Voir"><i class="fas fa-eye"></i></a>
+                        <button class="btn btn-secondary btn-sm" onclick="editNews(${parseInt(item.id, 10)})" title="Modifier"><i class="fas fa-pen"></i> Éditer</button>
+                        <button class="btn btn-danger btn-sm" onclick="deleteNews(${parseInt(item.id, 10)})" title="Supprimer"><i class="fas fa-trash"></i></button>
                     </td>
                 </tr>
             `).join('');
@@ -262,7 +262,7 @@
             };
 
             const { error } = id
-                ? await supabaseClient.from('news').update(newsData).eq('id', id)
+                ? await supabaseClient.from('news').update(newsData).eq('id', id).eq('platform_id', PLATFORM_ID)
                 : await supabaseClient.from('news').insert([newsData]);
 
             btn.disabled = false;
@@ -278,7 +278,7 @@
         async function deleteNews(id) {
             const item = newsMap[id];
             if (!confirm(`Supprimer définitivement l'article "${item ? item.title : ''}" ?`)) return;
-            const { error } = await supabaseClient.from('news').delete().eq('id', id);
+            const { error } = await supabaseClient.from('news').delete().eq('id', id).eq('platform_id', PLATFORM_ID);
             if (error) showToast('Erreur : ' + error.message, 'error');
             else {
                 fetchNews();
@@ -286,7 +286,10 @@
             }
         }
 
-        document.addEventListener('DOMContentLoaded', fetchNews);
+        document.addEventListener('DOMContentLoaded', async () => {
+            await window.adminAuthReady;
+            fetchNews();
+        });
     </script>
 </body>
 </html>

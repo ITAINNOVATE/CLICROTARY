@@ -21,7 +21,7 @@
             </div>
             <div class="header-actions">
                 <a href="pages.html?page=clubs" class="btn btn-outline"><i class="fas fa-file-alt"></i> Textes de la page</a>
-                <a href="../clubs.html" target="_blank" class="btn btn-outline"><i class="fas fa-external-link-alt"></i> Voir</a>
+                <a href="../clubs.html" target="_blank" rel="noopener noreferrer" class="btn btn-outline"><i class="fas fa-external-link-alt"></i> Voir</a>
                 <button class="btn btn-primary" onclick="openModal()"><i class="fas fa-plus"></i> Ajouter un Club</button>
             </div>
         </header>
@@ -237,8 +237,8 @@
                             ${club.secretary?.phone ? '<br><small style="color:var(--text-muted);">' + escapeHtml(club.secretary.phone) + '</small>' : ''}
                         </td>
                         <td style="white-space:nowrap;">
-                            <button class="btn btn-secondary btn-sm" onclick="editClub(${club.id})" title="Modifier"><i class="fas fa-pen"></i> Éditer</button>
-                            <button class="btn btn-danger btn-sm" onclick="deleteClub(${club.id})" title="Supprimer"><i class="fas fa-trash"></i></button>
+                            <button class="btn btn-secondary btn-sm" onclick="editClub(${parseInt(club.id, 10)})" title="Modifier"><i class="fas fa-pen"></i> Éditer</button>
+                            <button class="btn btn-danger btn-sm" onclick="deleteClub(${parseInt(club.id, 10)})" title="Supprimer"><i class="fas fa-trash"></i></button>
                         </td>
                     </tr>
                 `;
@@ -333,7 +333,7 @@
             };
 
             const { error } = id
-                ? await supabaseClient.from('clubs').update(clubData).eq('id', id)
+                ? await supabaseClient.from('clubs').update(clubData).eq('id', id).eq('platform_id', PLATFORM_ID)
                 : await supabaseClient.from('clubs').insert([clubData]);
 
             btn.disabled = false;
@@ -349,7 +349,7 @@
         async function deleteClub(id) {
             const club = clubsMap[id];
             if (!confirm(`Supprimer définitivement "${club ? club.name : 'ce club'}" ?`)) return;
-            const { error } = await supabaseClient.from('clubs').delete().eq('id', id);
+            const { error } = await supabaseClient.from('clubs').delete().eq('id', id).eq('platform_id', PLATFORM_ID);
             if (error) showToast('Erreur : ' + error.message, 'error');
             else {
                 fetchClubs();
@@ -357,7 +357,10 @@
             }
         }
 
-        document.addEventListener('DOMContentLoaded', fetchClubs);
+        document.addEventListener('DOMContentLoaded', async () => {
+            await window.adminAuthReady;
+            fetchClubs();
+        });
     </script>
 </body>
 </html>

@@ -3,15 +3,17 @@
 .idea/
 *.swp
 *.swo
+*.code-workspace
 
 # OS files
 .DS_Store
 Thumbs.db
 desktop.ini
 
-# Project specific
+# Project specific & internal documentation
 node_modules/
 temp/
 tmp/
 .gemini/
 *.log
+*.docx

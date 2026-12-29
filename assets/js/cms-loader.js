@@ -47,18 +47,31 @@
 
     function setElSrc(selector, val) {
         if (!val) return;
-        document.querySelectorAll(selector).forEach(el => { el.src = val; });
+        const safe = typeof sanitizeUrl === 'function' ? sanitizeUrl(val, true) : val;
+        if (safe === '#') return;
+        document.querySelectorAll(selector).forEach(el => { el.src = safe; });
     }
 
     function setElHref(selector, val) {
         if (!val) return;
-        document.querySelectorAll(selector).forEach(el => { el.href = val; });
+        const safe = typeof sanitizeUrl === 'function' ? sanitizeUrl(val, false) : val;
+        document.querySelectorAll(selector).forEach(el => { el.href = safe; });
+    }
+
+    function safeCssUrl(val) {
+        const safe = typeof sanitizeUrl === 'function' ? sanitizeUrl(val, true) : val;
+        return safe === '#' ? '' : safe.replace(/['"()\\\r\n]/g, '');
+    }
+
+    function safeImgUrl(val, fallback) {
+        const safe = typeof sanitizeUrl === 'function' ? sanitizeUrl(val, true) : val;
+        return (!safe || safe === '#') ? fallback : safe;
     }
 
     function applyGlobal(g) {
         if (!g) return;
         if (g.logo) {
-            document.querySelectorAll('.brand-logo img').forEach(img => { img.src = g.logo; });
+            setElSrc('.brand-logo img', g.logo);
         }
         const footerCols = document.querySelectorAll('.site-footer .footer-col');
         if (footerCols[0]) {
@@ -82,12 +95,14 @@
                     pTags[1].innerHTML = `<a href="tel:${esc(telHref)}" style="color: inherit; text-decoration: none;">Tél: ${esc(g.phone_display)}</a>`;
                 }
                 const wrapIcon = (icon, url) => {
-                    if (!icon || !url || url === '#') return;
+                    const safeUrl = typeof sanitizeUrl === 'function' ? sanitizeUrl(url, false) : url;
+                    if (!icon || !safeUrl || safeUrl === '#') return;
                     if (icon.parentElement && icon.parentElement.tagName === 'A') {
-                        icon.parentElement.href = url;
+                        icon.parentElement.href = safeUrl;
+                        icon.parentElement.rel = 'noopener noreferrer';
                     } else {
                         const a = document.createElement('a');
-                        a.href = url;
+                        a.href = safeUrl;
                         a.target = '_blank';
                         a.rel = 'noopener noreferrer';
                         a.style.color = 'inherit';
@@ -122,7 +137,8 @@
 
         const heroBg = document.querySelector('[data-cms-bg="accueil.hero_image"]');
         if (heroBg && d.hero_image) {
-            heroBg.style.background = `linear-gradient(to right, var(--color-rotary-blue) 20%, rgba(0, 93, 170, 0.3) 60%, rgba(0, 93, 170, 0) 100%), url('${d.hero_image}') center/cover no-repeat`;
+            const bg = safeCssUrl(d.hero_image);
+            if (bg) heroBg.style.background = `linear-gradient(to right, var(--color-rotary-blue) 20%, rgba(0, 93, 170, 0.3) 60%, rgba(0, 93, 170, 0) 100%), url('${bg}') center/cover no-repeat`;
         }
 
         setElText('[data-cms="accueil.about_title"]', d.about_title);
@@ -150,7 +166,7 @@
             causesGrid.innerHTML = d.causes.map(c => `
                 <div class="cause-card">
                     <div class="cause-img-container">
-                        <img src="${esc(c.image || 'assets/images/causes/peace.webp')}" alt="${esc(c.title)}" loading="lazy" decoding="async">
+                        <img src="${esc(safeImgUrl(c.image, 'assets/images/causes/peace.webp'))}" alt="${esc(c.title)}" loading="lazy" decoding="async">
                     </div>
                     <div class="cause-content">
                         <h3><i class="${esc(c.icon || 'fas fa-heart')}" style="color: ${c.accent ? 'var(--color-accent)' : 'var(--color-rotary-blue)'};"></i> ${esc(c.title)}</h3>
@@ -175,7 +191,8 @@
         if (!d) return;
         const headerBg = document.querySelector('[data-cms-bg="le_clic.header_bg_image"]');
         if (headerBg && d.header_bg_image) {
-            headerBg.style.background = `linear-gradient(rgba(0, 93, 170, 0.9), rgba(0, 93, 170, 0.9)), url('${d.header_bg_image}') center/cover no-repeat`;
+            const bg = safeCssUrl(d.header_bg_image);
+            if (bg) headerBg.style.background = `linear-gradient(rgba(0, 93, 170, 0.9), rgba(0, 93, 170, 0.9)), url('${bg}') center/cover no-repeat`;
         }
         setElSrc('[data-cms-src="le_clic.header_map_image"]', d.header_map_image);
         setElText('[data-cms="le_clic.header_title"]', d.header_title);
@@ -190,10 +207,11 @@
 
         const msgContainer = document.querySelector('[data-cms-html="le_clic.president_message_html"]');
         if (msgContainer && d.president_message_html) {
+            const safeMsg = typeof sanitizeRichHtml === 'function' ? sanitizeRichHtml(d.president_message_html) : esc(d.president_message_html);
             const sigHtml = d.president_signature
                 ? `<p style="margin-top: 2rem; font-style: italic; font-weight: 600; color: var(--color-rotary-blue);">${esc(d.president_signature)}</p>`
                 : '';
-            msgContainer.innerHTML = d.president_message_html + sigHtml;
+            msgContainer.innerHTML = safeMsg + sigHtml;
         }
 
         setElText('[data-cms="le_clic.mission_title"]', d.mission_title);
@@ -208,7 +226,7 @@
             govGrid.innerHTML = d.governors.map(g => `
                 <div class="leader-card">
                     <div class="leader-photo-container">
-                        <img src="${esc(g.photo || 'assets/images/logo.webp')}" alt="${esc(g.name)}" loading="lazy" decoding="async">
+                        <img src="${esc(safeImgUrl(g.photo, 'assets/images/logo.webp'))}" alt="${esc(g.name)}" loading="lazy" decoding="async">
                     </div>
                     <div class="leader-info">
                         <div class="leader-name">${esc(g.name)}</div>
@@ -224,7 +242,7 @@
             agGrid.innerHTML = d.assistant_governors.map(ag => `
                 <div class="leader-card">
                     <div class="leader-photo-container">
-                        <img src="${esc(ag.photo || 'assets/images/logo.webp')}" alt="${esc(ag.name)}" loading="lazy" decoding="async">
+                        <img src="${esc(safeImgUrl(ag.photo, 'assets/images/logo.webp'))}" alt="${esc(ag.name)}" loading="lazy" decoding="async">
                     </div>
                     <div class="leader-info">
                         <div class="leader-name">${esc(ag.name)}</div>
@@ -278,7 +296,7 @@
         setElText('[data-cms="le_clic.district_text"]', d.district_text);
         const distBtn = document.querySelector('[data-cms="le_clic.district_btn"]');
         if (distBtn) {
-            if (d.district_btn_url) distBtn.href = d.district_btn_url;
+            if (d.district_btn_url) distBtn.href = typeof sanitizeUrl === 'function' ? sanitizeUrl(d.district_btn_url, false) : d.district_btn_url;
             if (d.district_btn_text) distBtn.innerHTML = `<i class="fas fa-external-link-alt"></i> ${esc(d.district_btn_text)}`;
         }
     }
@@ -287,7 +305,8 @@
         if (!d) return;
         const headerBg = document.querySelector('[data-cms-bg="clubs.header_bg_image"]');
         if (headerBg && d.header_bg_image) {
-            headerBg.style.background = `linear-gradient(rgba(0, 93, 170, 0.9), rgba(0, 93, 170, 0.9)), url('${d.header_bg_image}') center/cover no-repeat`;
+            const bg = safeCssUrl(d.header_bg_image);
+            if (bg) headerBg.style.background = `linear-gradient(rgba(0, 93, 170, 0.9), rgba(0, 93, 170, 0.9)), url('${bg}') center/cover no-repeat`;
         }
         setElText('[data-cms="clubs.header_title"]', d.header_title);
         setElText('[data-cms="clubs.header_subtitle"]', d.header_subtitle);
@@ -301,7 +320,8 @@
         if (!d) return;
         const headerBg = document.querySelector('[data-cms-bg="actions.header_bg_image"]');
         if (headerBg && d.header_bg_image) {
-            headerBg.style.background = `linear-gradient(rgba(0, 93, 170, 0.85), rgba(0, 93, 170, 0.85)), url('${d.header_bg_image}') center/cover no-repeat`;
+            const bg = safeCssUrl(d.header_bg_image);
+            if (bg) headerBg.style.background = `linear-gradient(rgba(0, 93, 170, 0.85), rgba(0, 93, 170, 0.85)), url('${bg}') center/cover no-repeat`;
         }
         setElText('[data-cms="actions.header_title"]', d.header_title);
         setElText('[data-cms="actions.header_description"]', d.header_description);
@@ -316,7 +336,8 @@
         if (!d) return;
         const headerBg = document.querySelector('[data-cms-bg="actualites.header_bg_image"]');
         if (headerBg && d.header_bg_image) {
-            headerBg.style.background = `linear-gradient(rgba(0, 93, 170, 0.85), rgba(0, 93, 170, 0.85)), url('${d.header_bg_image}') center/cover no-repeat`;
+            const bg = safeCssUrl(d.header_bg_image);
+            if (bg) headerBg.style.background = `linear-gradient(rgba(0, 93, 170, 0.85), rgba(0, 93, 170, 0.85)), url('${bg}') center/cover no-repeat`;
         }
         setElText('[data-cms="actualites.header_title"]', d.header_title);
         setElText('[data-cms="actualites.header_description"]', d.header_description);
@@ -328,7 +349,8 @@
         if (!d) return;
         const headerBg = document.querySelector('[data-cms-bg="rotary.header_bg_image"]');
         if (headerBg && d.header_bg_image) {
-            headerBg.style.background = `linear-gradient(rgba(0, 93, 170, 0.8), rgba(0, 93, 170, 0.8)), url('${d.header_bg_image}') center/cover no-repeat`;
+            const bg = safeCssUrl(d.header_bg_image);
+            if (bg) headerBg.style.background = `linear-gradient(rgba(0, 93, 170, 0.8), rgba(0, 93, 170, 0.8)), url('${bg}') center/cover no-repeat`;
         }
         setElText('[data-cms="rotary.header_title"]', d.header_title);
         setElText('[data-cms="rotary.header_subtitle1"]', d.header_subtitle1);

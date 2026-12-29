@@ -21,7 +21,7 @@
             </div>
             <div class="header-actions">
                 <a href="pages.html?page=actions" class="btn btn-outline"><i class="fas fa-file-alt"></i> Textes de la page</a>
-                <a href="../actions.html" target="_blank" class="btn btn-outline"><i class="fas fa-external-link-alt"></i> Voir</a>
+                <a href="../actions.html" target="_blank" rel="noopener noreferrer" class="btn btn-outline"><i class="fas fa-external-link-alt"></i> Voir</a>
                 <button class="btn btn-primary" onclick="openModal()"><i class="fas fa-plus"></i> Nouvelle Action</button>
             </div>
         </header>
@@ -228,9 +228,9 @@
                         }
                     </td>
                     <td style="white-space:nowrap;">
-                        ${!action.is_approved ? `<button class="btn btn-success btn-sm" onclick="approveAction(${action.id})"><i class="fas fa-check"></i> Approuver</button>` : ''}
-                        <button class="btn btn-secondary btn-sm" onclick="editFromTable(${action.id})"><i class="fas fa-pen"></i> Éditer</button>
-                        <button class="btn btn-danger btn-sm" onclick="deleteAction(${action.id})"><i class="fas fa-trash"></i></button>
+                        ${!action.is_approved ? `<button class="btn btn-success btn-sm" onclick="approveAction(${parseInt(action.id, 10)})"><i class="fas fa-check"></i> Approuver</button>` : ''}
+                        <button class="btn btn-secondary btn-sm" onclick="editFromTable(${parseInt(action.id, 10)})"><i class="fas fa-pen"></i> Éditer</button>
+                        <button class="btn btn-danger btn-sm" onclick="deleteAction(${parseInt(action.id, 10)})"><i class="fas fa-trash"></i></button>
                     </td>
                 </tr>
             `).join('');
@@ -280,7 +280,7 @@
         }
 
         async function approveAction(id) {
-            const { error } = await supabaseClient.from('actions').update({ is_approved: true }).eq('id', id);
+            const { error } = await supabaseClient.from('actions').update({ is_approved: true }).eq('id', id).eq('platform_id', PLATFORM_ID);
             if (error) showToast('Erreur : ' + error.message, 'error');
             else {
                 fetchActions();
@@ -350,7 +350,7 @@
             };
 
             const { error } = id
-                ? await supabaseClient.from('actions').update(actionData).eq('id', id)
+                ? await supabaseClient.from('actions').update(actionData).eq('id', id).eq('platform_id', PLATFORM_ID)
                 : await supabaseClient.from('actions').insert([actionData]);
 
             btn.disabled = false;
@@ -366,7 +366,7 @@
         async function deleteAction(id) {
             const action = actionsMap[id];
             if (!confirm(`Supprimer l'action "${action ? action.title : ''}" ?`)) return;
-            const { error } = await supabaseClient.from('actions').delete().eq('id', id);
+            const { error } = await supabaseClient.from('actions').delete().eq('id', id).eq('platform_id', PLATFORM_ID);
             if (error) showToast('Erreur : ' + error.message, 'error');
             else {
                 fetchActions();
@@ -374,7 +374,8 @@
             }
         }
 
-        document.addEventListener('DOMContentLoaded', () => {
+        document.addEventListener('DOMContentLoaded', async () => {
+            await window.adminAuthReady;
             fetchClubs();
             fetchActions();
         });

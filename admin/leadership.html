@@ -20,7 +20,7 @@
                 <p class="header-subtitle">Ajoutez, modifiez, réordonnez ou supprimez les Gouverneurs et Assistants Gouverneurs affichés sur la page Le CLIC.</p>
             </div>
             <div class="header-actions">
-                <a href="../le-clic.html#leadership-national" target="_blank" class="btn btn-outline">
+                <a href="../le-clic.html#leadership-national" target="_blank" rel="noopener noreferrer" class="btn btn-outline">
                     <i class="fas fa-external-link-alt"></i> Voir sur le site
                 </a>
                 <button class="btn btn-primary" onclick="openLeaderModal()">
@@ -242,7 +242,10 @@
             closeLeaderModal();
         });
 
-        document.addEventListener('DOMContentLoaded', loadLeadership);
+        document.addEventListener('DOMContentLoaded', async () => {
+            await window.adminAuthReady;
+            loadLeadership();
+        });
     </script>
 </body>
 </html>

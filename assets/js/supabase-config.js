@@ -103,3 +103,71 @@ function initItaCoreClient() {
         return null;
     }
 }
+
+// ============================================
+// Utilitaires de Sécurité (Anti-XSS / Validation URL)
+// ============================================
+function escapeHtml(str) {
+    return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+}
+
+function sanitizeUrl(url, allowDataImage = false) {
+    const raw = String(url ?? '').trim();
+    if (!raw) return '#';
+    // Autoriser les ancres et chemins relatifs sûrs (sans double slash protocole)
+    if (raw.startsWith('#') || (raw.startsWith('/') && !raw.startsWith('//'))) return raw;
+    if (!/^[a-zA-Z][a-zA-Z0-9+.-]*:/.test(raw) && !raw.startsWith('//')) return raw;
+    // Protocoles explicitement autorisés
+    if (/^(https?:|mailto:|tel:)/i.test(raw)) return raw;
+    // Images encodées en Base64 (WebP/PNG/JPEG/GIF uniquement)
+    if (allowDataImage && /^data:image\/(webp|png|jpeg|jpg|gif);base64,[A-Za-z0-9+/=]+$/i.test(raw)) {
+        return raw;
+    }
+    return '#';
+}
+
+function sanitizeRichHtml(dirtyHtml) {
+    if (!dirtyHtml) return '';
+    try {
+        const doc = new DOMParser().parseFromString(String(dirtyHtml), 'text/html');
+        const blocked = doc.querySelectorAll('script, iframe, object, embed, applet, form, input, textarea, select, button, link, meta, base, style, svg, math');
+        blocked.forEach(el => el.remove());
+
+        doc.body.querySelectorAll('*').forEach(el => {
+            for (const attr of Array.from(el.attributes)) {
+                const name = attr.name.toLowerCase();
+                const val = attr.value || '';
+                // Bloquer tous les gestionnaires d'événements JS (onclick, onerror, onload...)
+                if (name.startsWith('on') || name === 'srcdoc' || name === 'formaction') {
+                    el.removeAttribute(attr.name);
+                    continue;
+                }
+                if (name === 'href') {
+                    const safe = sanitizeUrl(val, false);
+                    if (safe === '#' && val.trim() !== '#') el.removeAttribute('href');
+                    else el.setAttribute('href', safe);
+                } else if (name === 'src') {
+                    const safe = sanitizeUrl(val, true);
+                    if (safe === '#') el.removeAttribute('src');
+                    else el.setAttribute('src', safe);
+                } else if (name === 'style') {
+                    // Bloquer expression(), url(javascript:...) et behavior
+                    if (/expression\s*\(|javascript:|vbscript:|@import|behavior\s*:/i.test(val)) {
+                        el.removeAttribute('style');
+                    }
+                }
+            }
+            if (el.tagName === 'A' && el.getAttribute('target') === '_blank') {
+                el.setAttribute('rel', 'noopener noreferrer');
+            }
+        });
+        return doc.body.innerHTML;
+    } catch (_) {
+        return escapeHtml(dirtyHtml);
+    }
+}

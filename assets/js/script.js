@@ -1,5 +1,5 @@
 // ============================================
-// CLIC Rotary — Script Principal (Optimisé)
+// CLIC Rotary — Script Principal (Optimisé & Sécurisé Anti-XSS)
 // Requêtes minimales par page + projection de colonnes + cache TTL 5 min
 // ============================================
 
@@ -25,6 +25,22 @@ document.addEventListener('DOMContentLoaded', async () => {
     const PLATFORM_ID = (typeof ITA_CORE_CONFIG !== 'undefined')
         ? ITA_CORE_CONFIG.PLATFORM_ID
         : '219dab14-b1e2-4594-834e-e09dd0930b2a';
+
+    // Helpers de sécurité (définis dans supabase-config.js, fallback local)
+    const esc = typeof escapeHtml === 'function'
+        ? escapeHtml
+        : (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+    const safeUrl = typeof sanitizeUrl === 'function'
+        ? sanitizeUrl
+        : (u) => String(u ?? '#').trim();
+    const safeImg = (u) => {
+        const s = safeUrl(u || 'assets/images/logo.webp', true);
+        return s === '#' ? 'assets/images/logo.webp' : s;
+    };
+    const safeCssBg = (u) => safeImg(u).replace(/['"()\\\r\n]/g, '');
+    const safeHtml = typeof sanitizeRichHtml === 'function'
+        ? sanitizeRichHtml
+        : esc;
 
     // Mobile menu close handlers
     document.addEventListener('click', (e) => {
@@ -53,16 +69,14 @@ document.addEventListener('DOMContentLoaded', async () => {
         const el = document.getElementById(id);
         if (el) {
             el.textContent = text || '-';
-            el.href = href || '#';
+            el.href = safeUrl(href || '#', false);
         }
     }
 
-    // --- Détection stricte de la page : zéro requête inutile vers Supabase ---
-    const page = window.location.pathname.split('/').pop() || 'index.html';
     const urlParams = new URLSearchParams(window.location.search);
     const hasRest = typeof itaCoreRestGet === 'function';
 
-    // 1. HOME PAGE (index.html) : UNIQUEMENT les cartes d'actualités (sans le champ lourd `content`)
+    // 1. HOME PAGE (index.html) : UNIQUEMENT les cartes d'actualités (sans `content`)
     const newsTickerContainer = document.getElementById('home-news-ticker');
     if (newsTickerContainer && hasRest) {
         const { data } = await itaCoreRestGet(
@@ -77,29 +91,31 @@ document.addEventListener('DOMContentLoaded', async () => {
 
             const frag = document.createDocumentFragment();
             tickerNews.forEach((news) => {
-                const imageUrl = news.image || 'assets/images/logo.webp';
+                const imageUrl = safeImg(news.image);
+                const bgUrl = safeCssBg(news.image);
                 const formattedDate = news.date || '';
                 const summary = news.summary ? (news.summary.length > 80 ? news.summary.substring(0, 80) + '...' : news.summary) : '';
                 let badgeBg = 'var(--color-rotary-blue)';
                 if (news.category === 'Annonces officielles') badgeBg = '#D91B5C';
                 else if (news.category === 'Temps forts nationaux') badgeBg = '#EAA812';
                 else if (news.category === 'Événements') badgeBg = '#00B5E2';
+                const targetHref = safeUrl(news.url || ('actualite-detail.html?id=' + encodeURIComponent(news.id)), false);
 
                 const wrap = document.createElement('div');
                 wrap.className = 'news-ticker-item';
                 wrap.innerHTML = `
                     <div class="action-card" style="margin: 0; height: 100%; display: flex; flex-direction: column;">
                         <div class="action-image">
-                            <div class="img-blur-bg" style="background-image: url('${imageUrl}');"></div>
-                            <img src="${imageUrl}" alt="${news.title}" loading="lazy" decoding="async" onerror="this.src='assets/images/logo.webp'">
-                            <div class="action-status status-avenir" style="background: ${badgeBg};">${news.category || 'Actualité'}</div>
+                            <div class="img-blur-bg" style="background-image: url('${esc(bgUrl)}');"></div>
+                            <img src="${esc(imageUrl)}" alt="${esc(news.title)}" loading="lazy" decoding="async" onerror="this.src='assets/images/logo.webp'">
+                            <div class="action-status status-avenir" style="background: ${badgeBg};">${esc(news.category || 'Actualité')}</div>
                         </div>
                         <div class="action-content" style="flex: 1; display: flex; flex-direction: column; padding: 1.2rem;">
-                            <div class="action-meta" style="margin-bottom: 0.5rem;"><span>${formattedDate}</span></div>
-                            <h3 class="action-title" style="min-height: auto; font-size: 1.1rem; margin-bottom: 0.5rem;">${news.title}</h3>
-                            <p style="color: var(--color-text-muted); font-size: 0.85rem; margin-bottom: 1rem; line-height: 1.4; flex: 1;">${summary}</p>
+                            <div class="action-meta" style="margin-bottom: 0.5rem;"><span>${esc(formattedDate)}</span></div>
+                            <h3 class="action-title" style="min-height: auto; font-size: 1.1rem; margin-bottom: 0.5rem;">${esc(news.title)}</h3>
+                            <p style="color: var(--color-text-muted); font-size: 0.85rem; margin-bottom: 1rem; line-height: 1.4; flex: 1;">${esc(summary)}</p>
                             <div class="action-footer" style="margin-top: auto;">
-                                <a href="${news.url || ('actualite-detail.html?id=' + news.id)}" class="btn btn-secondary" style="border-color: #ddd; color: #333; padding: 0.4rem 0.8rem; font-size: 0.85rem;">Lire l'article</a>
+                                <a href="${esc(targetHref)}" class="btn btn-secondary" style="border-color: #ddd; color: #333; padding: 0.4rem 0.8rem; font-size: 0.85rem;">Lire l'article</a>
                             </div>
                         </div>
                     </div>
@@ -110,7 +126,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         }
     }
 
-    // 2. CLUBS LIST (clubs.html) : projection minimale sans les colonnes lourdes inutiles
+    // 2. CLUBS LIST (clubs.html) : projection minimale + échappement XSS strict
     const clubsGrid = document.getElementById('clubs-grid');
     if (clubsGrid && hasRest) {
         const { data } = await itaCoreRestGet(
@@ -145,27 +161,27 @@ document.addEventListener('DOMContentLoaded', async () => {
                 card.innerHTML = `
                     <div class="club-card-header">
                         <div class="club-type-badge" style="background-color: ${typeBg}; color: ${typeColor};">
-                            <i class="fas ${iconClass}"></i> ${club.type}
+                            <i class="fas ${iconClass}"></i> ${esc(club.type)}
                         </div>
-                        <h3 class="club-name">${club.name}</h3>
-                        <p class="club-city"><i class="fas fa-map-marker-alt"></i> ${club.city}</p>
+                        <h3 class="club-name">${esc(club.name)}</h3>
+                        <p class="club-city"><i class="fas fa-map-marker-alt"></i> ${esc(club.city)}</p>
                     </div>
                     <div class="club-card-body">
                         <div class="club-info-grid">
-                            <div class="club-info-item"><span class="label">Création</span><span class="value">${club.creation_date || 'N/A'}</span></div>
-                            <div class="club-info-item"><span class="label">N° RI</span><span class="value">${club.ri_number || 'N/A'}</span></div>
-                            <div class="club-info-item"><span class="label">Membres</span><span class="value">${club.members || '0'}</span></div>
+                            <div class="club-info-item"><span class="label">Création</span><span class="value">${esc(club.creation_date || 'N/A')}</span></div>
+                            <div class="club-info-item"><span class="label">N° RI</span><span class="value">${esc(club.ri_number || 'N/A')}</span></div>
+                            <div class="club-info-item"><span class="label">Membres</span><span class="value">${esc(club.members || '0')}</span></div>
                         </div>
                         <div class="club-meeting-info">
                             <i class="far fa-clock"></i>
                             <div>
-                                <strong>Réunion :</strong> ${club.meeting_day || '-'} à ${club.meeting_time || '-'}<br>
-                                <span style="font-size: 0.85rem; color: #666;">${club.meeting_place || '-'}</span>
+                                <strong>Réunion :</strong> ${esc(club.meeting_day || '-')} à ${esc(club.meeting_time || '-')}<br>
+                                <span style="font-size: 0.85rem; color: #666;">${esc(club.meeting_place || '-')}</span>
                             </div>
                         </div>
                     </div>
                     <div class="club-card-footer">
-                        <a href="club-detail.html?id=${club.id}" class="btn btn-outline-primary btn-sm btn-block">Voir détails</a>
+                        <a href="club-detail.html?id=${encodeURIComponent(club.id)}" class="btn btn-outline-primary btn-sm btn-block">Voir détails</a>
                     </div>
                 `;
                 frag.appendChild(card);
@@ -178,7 +194,7 @@ document.addEventListener('DOMContentLoaded', async () => {
             const selectedCity = cityFilter ? cityFilter.value : '';
             const selectedType = typeFilter ? typeFilter.value : '';
             window.renderClubs(clubsData.filter(club =>
-                (club.name.toLowerCase().includes(searchTerm) || (club.city && club.city.toLowerCase().includes(searchTerm))) &&
+                ((club.name || '').toLowerCase().includes(searchTerm) || (club.city && club.city.toLowerCase().includes(searchTerm))) &&
                 (selectedCity === '' || club.city === selectedCity) &&
                 (selectedType === '' || club.type === selectedType)
             ));
@@ -203,13 +219,13 @@ document.addEventListener('DOMContentLoaded', async () => {
         window.renderClubs(clubsData);
     }
 
-    // 3. CLUB DETAIL (club-detail.html) : ne charge QUE le club demandé (1 ligne au lieu de 39 !)
+    // 3. CLUB DETAIL (club-detail.html) : 1 seule ligne par ID numérique strict
     const clubDetailContainer = document.getElementById('club-detail-container');
     if (clubDetailContainer && hasRest) {
         const clubId = urlParams.get('id');
-        if (clubId) {
+        if (clubId && /^\d+$/.test(clubId)) {
             const { data } = await itaCoreRestGet(
-                `clubs?select=id,name,type,city,ri_number,creation_date,members,meeting_day,meeting_time,meeting_place,email,phone,president,secretary&id=eq.${encodeURIComponent(clubId)}&platform_id=eq.${PLATFORM_ID}&limit=1`,
+                `clubs?select=id,name,type,city,ri_number,creation_date,members,meeting_day,meeting_time,meeting_place,email,phone,president,secretary&id=eq.${clubId}&platform_id=eq.${PLATFORM_ID}&limit=1`,
                 `club_detail_${clubId}`
             );
             const club = Array.isArray(data) ? data[0] : null;
@@ -223,31 +239,29 @@ document.addEventListener('DOMContentLoaded', async () => {
                 setText('club-meeting-day', club.meeting_day || '-');
                 setText('club-meeting-time', club.meeting_time || '-');
                 setText('club-meeting-place', club.meeting_place || '-');
-                updateLink('club-email', club.email, 'mailto:' + club.email);
-                updateLink('club-phone', club.phone, 'tel:' + (club.phone || '').replace(/\s/g, ''));
-                setText('club-phone', club.phone || 'Non renseigné');
+                updateLink('club-email', club.email, club.email ? 'mailto:' + club.email : '#');
+                updateLink('club-phone', club.phone || 'Non renseigné', club.phone ? 'tel:' + club.phone.replace(/[^\d+]/g, '') : '#');
 
                 const presNameEl = document.getElementById('president-name');
                 if (club.president && presNameEl) {
                     presNameEl.textContent = club.president.name || 'Non renseigné';
-                    updateLink('president-phone', club.president.phone, 'tel:' + (club.president.phone || '').replace(/\s/g, ''));
-                    setText('president-phone', club.president.phone || '-');
-                    updateLink('president-email', club.president.email, 'mailto:' + club.president.email);
-                    setText('president-email', club.president.email || '-');
+                    updateLink('president-phone', club.president.phone || '-', club.president.phone ? 'tel:' + club.president.phone.replace(/[^\d+]/g, '') : '#');
+                    updateLink('president-email', club.president.email || '-', club.president.email ? 'mailto:' + club.president.email : '#');
                 }
                 const secNameEl = document.getElementById('secretary-name');
                 if (club.secretary && secNameEl) {
                     secNameEl.textContent = club.secretary.name || 'Non renseigné';
-                    updateLink('secretary-phone', club.secretary.phone, 'tel:' + (club.secretary.phone || '').replace(/\s/g, ''));
-                    setText('secretary-phone', club.secretary.phone || '-');
+                    updateLink('secretary-phone', club.secretary.phone || '-', club.secretary.phone ? 'tel:' + club.secretary.phone.replace(/[^\d+]/g, '') : '#');
                 }
             } else {
                 clubDetailContainer.innerHTML = '<div class="container" style="padding: 5rem 0; text-align: center;"><h2>Club non trouvé</h2><a href="clubs.html" class="btn btn-primary">Retour à la liste</a></div>';
             }
+        } else {
+            clubDetailContainer.innerHTML = '<div class="container" style="padding: 5rem 0; text-align: center;"><h2>Club non trouvé</h2><a href="clubs.html" class="btn btn-primary">Retour à la liste</a></div>';
         }
     }
 
-    // 4. ACTIONS LIST (actions.html) : colonnes minimales + noms des clubs uniquement
+    // 4. ACTIONS LIST (actions.html) : colonnes minimales + échappement XSS strict
     const actionsGrid = document.getElementById('actions-grid');
     if (actionsGrid && hasRest) {
         const [actsRes, clubsRes] = await Promise.all([
@@ -284,21 +298,22 @@ document.addEventListener('DOMContentLoaded', async () => {
                 if (action.status === 'À venir') statusClass = 'status-avenir';
 
                 const clubName = action.clubs ? action.clubs.name : (action.club_id || 'Rotary Club');
-                const imageUrl = action.image || 'assets/images/logo.webp';
+                const imageUrl = safeImg(action.image);
+                const bgUrl = safeCssBg(action.image);
 
                 card.innerHTML = `
                     <div class="action-image">
-                        <div class="img-blur-bg" style="background-image: url('${imageUrl}');"></div>
-                        <img src="${imageUrl}" alt="${action.title}" loading="lazy" decoding="async" onerror="this.src='assets/images/logo.webp'">
-                        <div class="action-status ${statusClass}">${action.status || 'En cours'}</div>
+                        <div class="img-blur-bg" style="background-image: url('${esc(bgUrl)}');"></div>
+                        <img src="${esc(imageUrl)}" alt="${esc(action.title)}" loading="lazy" decoding="async" onerror="this.src='assets/images/logo.webp'">
+                        <div class="action-status ${statusClass}">${esc(action.status || 'En cours')}</div>
                     </div>
                     <div class="action-content">
-                        <div class="action-meta"><span>${action.year || 'N/A'}</span><span>${action.location || 'N/A'}</span></div>
-                        <h3 class="action-title">${action.title}</h3>
-                        <div class="action-domain">${action.type || '-'}</div>
-                        <p class="action-club"><i class="fas fa-users"></i> ${clubName}</p>
+                        <div class="action-meta"><span>${esc(action.year || 'N/A')}</span><span>${esc(action.location || 'N/A')}</span></div>
+                        <h3 class="action-title">${esc(action.title)}</h3>
+                        <div class="action-domain">${esc(action.type || '-')}</div>
+                        <p class="action-club"><i class="fas fa-users"></i> ${esc(clubName)}</p>
                         <div class="action-footer">
-                            <a href="action-detail.html?id=${action.id}" class="btn btn-secondary" style="border-color: #ddd; color: #333; padding: 0.5rem 1rem; font-size: 0.9rem;">Voir le projet</a>
+                            <a href="action-detail.html?id=${encodeURIComponent(action.id)}" class="btn btn-secondary" style="border-color: #ddd; color: #333; padding: 0.5rem 1rem; font-size: 0.9rem;">Voir le projet</a>
                         </div>
                     </div>
                 `;
@@ -337,13 +352,13 @@ document.addEventListener('DOMContentLoaded', async () => {
         window.renderActions(actionsData);
     }
 
-    // 5. ACTION DETAIL (action-detail.html) : ne charge QUE l'action demandée (1 ligne)
+    // 5. ACTION DETAIL (action-detail.html) : échappement XSS sur description + lightbox sans onclick inline
     const actionDetailContainer = document.getElementById('action-detail-container');
     if (actionDetailContainer && hasRest) {
         const actionId = urlParams.get('id');
-        if (actionId) {
+        if (actionId && /^\d+$/.test(actionId)) {
             const { data } = await itaCoreRestGet(
-                `actions?select=*,clubs(name)&id=eq.${encodeURIComponent(actionId)}&platform_id=eq.${PLATFORM_ID}&limit=1`,
+                `actions?select=*,clubs(name)&id=eq.${actionId}&platform_id=eq.${PLATFORM_ID}&is_approved=eq.true&limit=1`,
                 `action_detail_${actionId}`
             );
             const action = Array.isArray(data) ? data[0] : null;
@@ -352,7 +367,7 @@ document.addEventListener('DOMContentLoaded', async () => {
                 document.getElementById('action-content').style.display = 'block';
                 const clubName = action.clubs ? action.clubs.name : (action.club_id || '');
                 const imgEl = document.getElementById('detail-image');
-                if (imgEl) imgEl.src = action.image || 'assets/images/logo.webp';
+                if (imgEl) imgEl.src = safeImg(action.image);
                 setText('detail-title', action.title);
                 setText('detail-club', clubName);
                 setText('detail-status', action.status || '');
@@ -365,7 +380,8 @@ document.addEventListener('DOMContentLoaded', async () => {
                 setText('detail-beneficiaries-short', action.beneficiaries ? action.beneficiaries.substring(0, 30) + (action.beneficiaries.length > 30 ? '...' : '') : 'N/A');
                 setText('detail-domain-card', action.type || 'N/A');
 
-                let desc = action.description || '';
+                // Échapper le HTML AVANT d'injecter les balises de mise en forme
+                let desc = esc(action.description || '');
                 if (desc.startsWith('[')) {
                     const endBracket = desc.indexOf(']');
                     if (endBracket > 0) desc = `<span class="desc-by">${desc.substring(0, endBracket + 1)}</span>` + desc.substring(endBracket + 1);
@@ -390,27 +406,40 @@ document.addEventListener('DOMContentLoaded', async () => {
                     const card = document.getElementById('partners-card');
                     if (card) card.style.display = 'block';
                 }
-                const extraPhotos = [action.photo2, action.photo3, action.photo4].filter(Boolean);
+                const extraPhotos = [action.photo2, action.photo3, action.photo4].filter(Boolean).map(p => safeUrl(p, true)).filter(p => p !== '#');
                 if (extraPhotos.length > 0) {
                     const gallerySection = document.getElementById('gallery-section');
                     const gallery = document.getElementById('photo-gallery');
                     if (gallerySection && gallery) {
                         gallerySection.style.display = 'block';
-                        gallery.innerHTML = extraPhotos.map(src => `
-                            <div class="photo-gallery-item" onclick="openLightbox('${src}')">
-                                <img src="${src}" alt="Photo de l'action" loading="lazy" decoding="async">
-                            </div>
-                        `).join('');
+                        gallery.innerHTML = '';
+                        extraPhotos.forEach(src => {
+                            const itemDiv = document.createElement('div');
+                            itemDiv.className = 'photo-gallery-item';
+                            const photoImg = document.createElement('img');
+                            photoImg.src = src;
+                            photoImg.alt = "Photo de l'action";
+                            photoImg.loading = 'lazy';
+                            photoImg.decoding = 'async';
+                            itemDiv.appendChild(photoImg);
+                            itemDiv.addEventListener('click', () => {
+                                if (typeof openLightbox === 'function') openLightbox(src);
+                            });
+                            gallery.appendChild(itemDiv);
+                        });
                     }
                 }
             } else {
                 const loadingEl = document.getElementById('loading-message');
                 if (loadingEl) loadingEl.textContent = 'Action non trouvée.';
             }
+        } else {
+            const loadingEl = document.getElementById('loading-message');
+            if (loadingEl) loadingEl.textContent = 'Action non trouvée.';
         }
     }
 
-    // 6. NEWS LIST (actualites.html) : réutilise le même cache sans le champ lourd `content` !
+    // 6. NEWS LIST (actualites.html) : réutilise le cache + échappement XSS strict
     const newsGrid = document.getElementById('news-grid');
     if (newsGrid && hasRest) {
         const { data } = await itaCoreRestGet(
@@ -429,25 +458,27 @@ document.addEventListener('DOMContentLoaded', async () => {
             news.forEach(item => {
                 const card = document.createElement('div');
                 card.className = 'action-card';
-                const imageUrl = item.image || 'assets/images/logo.webp';
+                const imageUrl = safeImg(item.image);
+                const bgUrl = safeCssBg(item.image);
                 const formattedDate = item.date || '';
                 let badgeBg = 'var(--color-rotary-blue)';
                 if (item.category === 'Annonces officielles') badgeBg = '#D91B5C';
                 else if (item.category === 'Temps forts nationaux') badgeBg = '#EAA812';
                 else if (item.category === 'Événements') badgeBg = '#00B5E2';
+                const targetHref = safeUrl(item.url || ('actualite-detail.html?id=' + encodeURIComponent(item.id)), false);
 
                 card.innerHTML = `
                     <div class="action-image">
-                        <div class="img-blur-bg" style="background-image: url('${imageUrl}');"></div>
-                        <img src="${imageUrl}" alt="${item.title}" loading="lazy" decoding="async" onerror="this.src='assets/images/logo.webp'">
-                        <div class="action-status status-avenir" style="background: ${badgeBg};">${item.category || 'Actualité'}</div>
+                        <div class="img-blur-bg" style="background-image: url('${esc(bgUrl)}');"></div>
+                        <img src="${esc(imageUrl)}" alt="${esc(item.title)}" loading="lazy" decoding="async" onerror="this.src='assets/images/logo.webp'">
+                        <div class="action-status status-avenir" style="background: ${badgeBg};">${esc(item.category || 'Actualité')}</div>
                     </div>
                     <div class="action-content">
-                        <div class="action-meta"><span>${formattedDate}</span></div>
-                        <h3 class="action-title" style="min-height: auto;">${item.title}</h3>
-                        <p style="color: var(--color-text-muted); font-size: 0.9rem; margin-bottom: 1rem; line-height: 1.5;">${item.summary || ''}</p>
+                        <div class="action-meta"><span>${esc(formattedDate)}</span></div>
+                        <h3 class="action-title" style="min-height: auto;">${esc(item.title)}</h3>
+                        <p style="color: var(--color-text-muted); font-size: 0.9rem; margin-bottom: 1rem; line-height: 1.5;">${esc(item.summary || '')}</p>
                         <div class="action-footer">
-                            <a href="${item.url || ('actualite-detail.html?id=' + item.id)}" class="btn btn-secondary" style="border-color: #ddd; color: #333; padding: 0.5rem 1rem; font-size: 0.9rem;">Lire l'article</a>
+                            <a href="${esc(targetHref)}" class="btn btn-secondary" style="border-color: #ddd; color: #333; padding: 0.5rem 1rem; font-size: 0.9rem;">Lire l'article</a>
                         </div>
                     </div>
                 `;
@@ -479,13 +510,13 @@ document.addEventListener('DOMContentLoaded', async () => {
         });
     }
 
-    // 7. NEWS DETAIL (actualite-detail.html) : ne charge QUE l'article demandé (1 seule ligne)
+    // 7. NEWS DETAIL (actualite-detail.html) : 1 ligne par ID numérique + sanitization HTML riche
     const newsDetailContainer = document.getElementById('news-detail-container');
     if (newsDetailContainer && hasRest) {
         const newsId = urlParams.get('id');
-        if (newsId) {
+        if (newsId && /^\d+$/.test(newsId)) {
             const { data } = await itaCoreRestGet(
-                `news?select=id,title,category,date,club,image,summary,content&id=eq.${encodeURIComponent(newsId)}&platform_id=eq.${PLATFORM_ID}&limit=1`,
+                `news?select=id,title,category,date,club,image,summary,content&id=eq.${newsId}&platform_id=eq.${PLATFORM_ID}&category=neq.__cms_page__&limit=1`,
                 `news_detail_${newsId}`
             );
             const item = Array.isArray(data) ? data[0] : null;
@@ -502,12 +533,12 @@ document.addEventListener('DOMContentLoaded', async () => {
                 setText('detail-club', item.club || 'CLIC Rotary Bénin');
 
                 const imgEl = document.getElementById('detail-image');
-                if (imgEl) imgEl.src = item.image || 'assets/images/logo.webp';
+                if (imgEl) imgEl.src = safeImg(item.image);
                 const imgBlurEl = document.getElementById('detail-image-blur');
-                if (imgBlurEl && item.image) imgBlurEl.style.backgroundImage = `url('${item.image}')`;
+                if (imgBlurEl && item.image) imgBlurEl.style.backgroundImage = `url('${safeCssBg(item.image)}')`;
 
                 const textEl = document.getElementById('detail-text');
-                if (textEl) textEl.innerHTML = item.content || '';
+                if (textEl) textEl.innerHTML = safeHtml(item.content || '');
 
                 const shareUrl = window.location.href;
                 const encodedUrl = encodeURIComponent(shareUrl);
@@ -531,6 +562,9 @@ document.addEventListener('DOMContentLoaded', async () => {
                 const loadingMsgEl = document.getElementById('loading-message');
                 if (loadingMsgEl) loadingMsgEl.textContent = 'Article non trouvé.';
             }
+        } else {
+            const loadingMsgEl = document.getElementById('loading-message');
+            if (loadingMsgEl) loadingMsgEl.textContent = 'Article non trouvé.';
         }
     }
 

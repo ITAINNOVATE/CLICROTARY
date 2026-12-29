@@ -375,7 +375,13 @@
             if (!input.files || !input.files[0]) return;
             const file = input.files[0];
 
-            // Validate size (max 3MB)
+            // Validate file type (block SVG/non-images) and size (max 3MB)
+            const allowedTypes = ['image/jpeg', 'image/png', 'image/webp', 'image/gif'];
+            if (!allowedTypes.includes(file.type)) {
+                alert('Format non autorisé. Veuillez choisir une image JPG, PNG, WebP ou GIF.');
+                input.value = '';
+                return;
+            }
             if (file.size > 3 * 1024 * 1024) {
                 alert('Cette image est trop lourde (max 3 Mo). Veuillez en choisir une autre.');
                 input.value = '';
@@ -432,16 +438,23 @@
                 return;
             }
 
+            const esc = (s) => typeof escapeHtml === 'function'
+                ? escapeHtml(s)
+                : String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+            const safeImg = (s) => typeof sanitizeUrl === 'function' ? sanitizeUrl(s, true) : s;
+
             const clubSelect = document.getElementById('sa-club-id');
             const clubName = clubSelect.options[clubSelect.selectedIndex]?.text || '-';
 
-            const previews = photoData.filter(Boolean).map(src =>
-                `<img src="${src}" alt="Aperçu photo">`
-            ).join('');
+            const previews = photoData.filter(Boolean).map(src => {
+                const safeSrc = safeImg(src);
+                return safeSrc !== '#' ? `<img src="${esc(safeSrc)}" alt="Aperçu photo">` : '';
+            }).join('');
 
             const desc = document.getElementById('sa-desc').value;
             const problem = document.getElementById('sa-problem').value;
             const loc = [document.getElementById('sa-city').value, document.getElementById('sa-dept').value].filter(Boolean).join(', ');
+            const beneficiaries = document.getElementById('sa-beneficiaries').value;
 
             document.getElementById('preview-body').innerHTML = `
                 <div class="preview-section">
@@ -449,15 +462,15 @@
                     <div class="preview-grid">
                         <div class="preview-item">
                             <div class="pi-label">Club</div>
-                            <div class="pi-value">${clubName}</div>
+                            <div class="pi-value">${esc(clubName)}</div>
                         </div>
                         <div class="preview-item">
                             <div class="pi-label">Responsable</div>
-                            <div class="pi-value">${document.getElementById('sa-resp-name').value} — ${document.getElementById('sa-resp-role').value || 'N/A'}</div>
+                            <div class="pi-value">${esc(document.getElementById('sa-resp-name').value)} — ${esc(document.getElementById('sa-resp-role').value || 'N/A')}</div>
                         </div>
                         <div class="preview-item">
                             <div class="pi-label">Contact</div>
-                            <div class="pi-value">${document.getElementById('sa-resp-contact').value}</div>
+                            <div class="pi-value">${esc(document.getElementById('sa-resp-contact').value)}</div>
                         </div>
                     </div>
                 </div>
@@ -466,29 +479,29 @@
                     <div class="preview-grid">
                         <div class="preview-item">
                             <div class="pi-label">Titre</div>
-                            <div class="pi-value">${document.getElementById('sa-title').value}</div>
+                            <div class="pi-value">${esc(document.getElementById('sa-title').value)}</div>
                         </div>
                         <div class="preview-item">
                             <div class="pi-label">Axe prioritaire</div>
-                            <div class="pi-value">${document.getElementById('sa-type').value}</div>
+                            <div class="pi-value">${esc(document.getElementById('sa-type').value)}</div>
                         </div>
                         <div class="preview-item">
                             <div class="pi-label">Statut</div>
-                            <div class="pi-value">${document.getElementById('sa-status').value}</div>
+                            <div class="pi-value">${esc(document.getElementById('sa-status').value)}</div>
                         </div>
                         <div class="preview-item">
                             <div class="pi-label">Année</div>
-                            <div class="pi-value">${document.getElementById('sa-year').value}</div>
+                            <div class="pi-value">${esc(document.getElementById('sa-year').value)}</div>
                         </div>
-                        ${loc ? `<div class="preview-item"><div class="pi-label">Lieu</div><div class="pi-value">${loc}</div></div>` : ''}
-                        ${document.getElementById('sa-beneficiaries').value ? `<div class="preview-item"><div class="pi-label">Bénéficiaires</div><div class="pi-value">${document.getElementById('sa-beneficiaries').value}</div></div>` : ''}
+                        ${loc ? `<div class="preview-item"><div class="pi-label">Lieu</div><div class="pi-value">${esc(loc)}</div></div>` : ''}
+                        ${beneficiaries ? `<div class="preview-item"><div class="pi-label">Bénéficiaires</div><div class="pi-value">${esc(beneficiaries)}</div></div>` : ''}
                     </div>
                 </div>
                 ${problem || desc ? `
                 <div class="preview-section">
                     <h4><i class="fas fa-align-left"></i> Description</h4>
-                    ${problem ? `<p style="font-size:0.85rem; color:#888; margin-bottom:0.4rem;"><strong>Problème identifié :</strong></p><div class="preview-desc" style="margin-bottom:0.75rem;">${problem}</div>` : ''}
-                    <div class="preview-desc">${desc}</div>
+                    ${problem ? `<p style="font-size:0.85rem; color:#888; margin-bottom:0.4rem;"><strong>Problème identifié :</strong></p><div class="preview-desc" style="margin-bottom:0.75rem;">${esc(problem)}</div>` : ''}
+                    <div class="preview-desc">${esc(desc)}</div>
                 </div>` : ''}
                 ${previews ? `
                 <div class="preview-section">
@@ -520,8 +533,9 @@
                 'clubs_names_only'
             );
             if (clubs && clubs.length > 0) {
+                const escOpt = (s) => typeof escapeHtml === 'function' ? escapeHtml(s) : String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
                 clubSelect.innerHTML = '<option value="">Sélectionnez votre club</option>' +
-                    clubs.map(c => `<option value="${c.id}">${c.name}</option>`).join('');
+                    clubs.map(c => `<option value="${parseInt(c.id, 10) || ''}">${escOpt(c.name)}</option>`).join('');
             }
 
             document.getElementById('btn-confirm-submit').addEventListener('click', async () => {
