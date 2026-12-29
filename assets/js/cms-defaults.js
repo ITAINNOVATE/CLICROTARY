@@ -24,7 +24,7 @@
             site_name: 'CLIC Rotary Bénin',
             slogan: 'Unir pour servir.',
             logo: 'assets/images/logo.webp',
-            email: 'contact@clicrotarybenin.org',
+            email: 'clicrotarybenin@gmail.com',
             whatsapp_display: '00229 0196154015',
             whatsapp_number: '2290196154015',
             phone_display: '00229 01 96 15 40 15',

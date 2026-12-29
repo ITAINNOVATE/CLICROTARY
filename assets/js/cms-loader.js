@@ -74,7 +74,7 @@
                 if (pTags[0]) {
                     const waNum = (g.whatsapp_number || '2290196154015').replace(/[^\d]/g, '');
                     const waDisp = g.whatsapp_display || '00229 0196154015';
-                    const email = g.email || 'contact@clicrotarybenin.org';
+                    const email = g.email || 'clicrotarybenin@gmail.com';
                     pTags[0].innerHTML = `Email: ${esc(email)}<br><i class="fab fa-whatsapp"></i> <a href="https://wa.me/${esc(waNum)}" style="color: #bbb; text-decoration: none;">${esc(waDisp)}</a>`;
                 }
                 if (pTags[1] && g.phone_display) {
